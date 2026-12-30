@@ -1,0 +1,66 @@
+// Starts the page and paints it: the background only when it changes, the boat and the letters while something moves.
+const groundCanvas = $('ground'), groundPen = groundCanvas.getContext('2d'), sceneCanvas = $('scene'), scenePen = sceneCanvas.getContext('2d');
+let asked = 0, painted = '';
+const draw = () => { asked ||= requestAnimationFrame(paint); };
+
+/** Makes a canvas as sharp as the screen needs, and hands back its pen, measured in the window's own points. */
+function sized(surface, brush, most) {
+	const density = Math.min(devicePixelRatio || 1, most), w = Math.round(wide * density), h = Math.round(innerHeight * density);
+	if (surface.width !== w || surface.height !== h) { surface.width = w; surface.height = h; }
+	brush.setTransform(density, 0, 0, density, 0, 0);
+	return brush;
+}
+
+function paintGround() {
+	const at = scrollY / high, whole = (document.documentElement.scrollHeight - innerHeight) / high, key = [at, wide, high, sheetsReady].join();
+	if (key === painted) return;
+	painted = key;
+	river(sized(groundCanvas, groundPen, 1.5), wide, innerHeight, at, whole);
+}
+
+/** Says whether something on the water keeps moving. */
+function paintScene(now) {
+	const w = wide, h = innerHeight, g = sized(sceneCanvas, scenePen, w < 760 ? 2 : 1.5);
+	g.clearRect(0, 0, w, h);
+	if (!stills.page) return false;
+	riverJourney(g, { w, h, narrow: w < h, top: h * 0.36, now });
+	return !calm.matches;
+}
+
+/** The letters of a line that is leaving. Says whether any are on their way. */
+function paintLeaving(passage, part, time) {
+	const top = passage.stage.getBoundingClientRect().top, gone = clamp((-passage.section.getBoundingClientRect().top - high * STILL) / (high * LEAVING));
+	if (!gone && !passage.gone) return false;
+	passage.gone = gone;
+	if (calm.matches) { for (const word of passage.words) word.style.opacity = word.classList.contains('kept') ? 1 : 1 - gone; return false; }
+	for (const word of passage.words) word.classList.toggle('gone', gone > 0);
+	if (!gone || gone === 1) return false;
+	for (const letter of passage.letters) {
+		if (letter.word.classList.contains('kept')) continue;
+		const t = clamp(gone * 1.9 - order(letter, top) * 0.9);
+		if (t < 1) drawLetter(letter, top, t, time, inkOf(part));
+	}
+	return true;
+}
+
+function paint(now) {
+	asked = 0;
+	if (!name) return; // the typeface is still loading
+	pen.setTransform(1, 0, 0, 1, 0, 0);
+	pen.clearRect(0, 0, canvas.width, canvas.height);
+	paintGround();
+	let moving = paintScene(now);
+	placeName(passages[0].stage.getBoundingClientRect().top);
+	passages.forEach((passage, part) => { if (paintLeaving(passage, part, now / 1000)) moving = true; });
+	document.body.classList.toggle('settled', $('end').getBoundingClientRect().top < innerHeight * 0.45);
+	if (moving) draw();
+}
+
+/** Everything that depends on the window's size. */
+function fit() { measure(); readyRiver(); draw(); prepare(); }
+
+document.fonts.load(`400 40px ${FACE}`).catch(() => {}).then(() => { fit(); setTimeout(() => document.body.classList.add('marked'), 800); });
+readyPhotos().catch((error) => console.warn('The boat could not be loaded', error)); // the words and the river still work
+addEventListener('scroll', draw, { passive: true });
+// A phone's address bar changes only the height; measuring again then would make the page jump.
+addEventListener('resize', () => { if (innerWidth !== wide || matchMedia('(hover: hover)').matches) fit(); });

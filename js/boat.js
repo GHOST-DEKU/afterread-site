@@ -1,0 +1,243 @@
+// The boat, its sail and its flag, the paper boats and the whale.
+/* ---------- What each sail shows ---------- */
+const RIVER_SAIL = Object.assign(document.createElement('canvas'), { width: 585, height: 740 }); // as wide as a photograph of the app
+const RIVER_CLOTH = { reading: '#fffaf0', book: '#fffaf0', marking: '#fffaf0', turning: '#fff0d8', evening: '#ffe2ae' }; // evening light, then a lantern's, on the sail
+const riverLineTop = () => { const [, y, , h] = LINE; return y + h / 2 - RIVER_SAIL.height * 0.52; }; // the photograph's part around that line
+
+// The line the photographs show, large enough to be read from the bank.
+const RIVER_ASKED = ['Retrieval is', 'the work', '', ''], RIVER_ANSWER = ['Retrieval is', 'the work that', 'builds the', 'memory.'];
+
+const RIVER_FILMS = {
+	reading(g, ms) { // the article, read slowly downwards and up again
+		const way = 0.5 - 0.5 * Math.cos(Math.max(0, ms - 900) / 9000), cover = 132; // above it the photograph is still pale
+		g.drawImage(stills.page, 0, -mix(cover, stills.page.height - RIVER_SAIL.height, way));
+	},
+	book(g, ms) { // the leaves turn towards the mast
+		const book = bookAt(Math.min(ms * 0.62, BOOK.turn * 3 + 900)); // unhurried, and it ends on an open page
+		g.drawImage(book.open, 0, 0, BOOK.w, BOOK.h); bookLeaf(g, book);
+	},
+	marking(g, ms) { // the marker runs over its two rows
+		const [x, y, w, h] = LINE, top = riverLineTop(), row = h / 2, ink = riverMarking(ms).ink;
+		g.drawImage(stills.readerPlain, 0, -top);
+		for (const line of [0, 1]) {
+			const part = clamp(ink * 2 - line) * w;
+			if (part > 1) g.drawImage(stills.readerLight, x, y + line * row, part, row, x, y + line * row - top, part, row);
+		}
+	},
+	turning(g, ms) { // the kept line comes back as a question; once the sail has swung round, whole again
+		const asks = riverTurn(ms) < 0.5, size = 70, row = 108, up = 208, inked = asks ? 0 : riverMarkedAgain(ms);
+		g.font = `400 ${size}px "Inknut Antiqua"`;
+		(asks ? RIVER_ASKED : RIVER_ANSWER).forEach((words, i) => {
+			const long = g.measureText(words).width, part = clamp(inked * RIVER_ANSWER.length - i);
+			g.fillStyle = AMBER; g.fillRect(34, up + i * row - size * 0.82, (long + 24) * part, size * 1.16);
+			if (!words) { g.fillStyle = '#f7c65b66'; g.fillRect(34, up + i * row - size * 0.82, i === 2 ? 430 : 290, size * 1.16); } // what is missing
+			g.fillStyle = '#2b1c08'; g.fillText(words, 46, up + i * row);
+		});
+	},
+};
+/** First the ink, then the marked line flies up the mast, and there it stays. */
+const riverMarking = (ms) => ({ ink: between(ms, 700, 1500), fly: between(ms, 2700, 1700) });
+const riverTurn = (ms) => between(ms, 2000, 1300);
+const riverMarkedAgain = (ms) => clamp((ms - 3300) / 2200);
+
+function riverPaintSail(kind, ms, lamp) {
+	const g = RIVER_SAIL.getContext('2d');
+	g.globalCompositeOperation = 'source-over'; g.fillStyle = '#fff'; g.fillRect(0, 0, RIVER_SAIL.width, RIVER_SAIL.height);
+	RIVER_FILMS[kind](g, ms);
+	if (kind === 'reading' || kind === 'marking') riverHem(g);
+	g.globalCompositeOperation = 'multiply'; g.fillStyle = lamp > 0.6 ? RIVER_CLOTH.evening : RIVER_CLOTH[kind]; g.fillRect(0, 0, RIVER_SAIL.width, RIVER_SAIL.height);
+	return RIVER_SAIL;
+}
+
+/** The text pales before the cloth ends, so no line is cut through. */
+function riverHem(g) {
+	const { width, height } = RIVER_SAIL, pale = g.createLinearGradient(0, height - 110, 0, height - 20);
+	pale.addColorStop(0, 'rgba(255,255,255,0)'); pale.addColorStop(1, '#fff');
+	g.fillStyle = pale; g.fillRect(0, height - 110, width, 110);
+}
+
+/** The kept line as a strip of amber cloth: the photograph's dark letters on the marker's colour. */
+function riverLineCloth() {
+	if (riverLineCloth.made?.from === stills) return riverLineCloth.made.cloth;
+	const [x, y, w, h] = LINE, cloth = newSheet(Math.round(w) + 20, Math.round(h)), g = cloth.getContext('2d');
+	g.fillStyle = AMBER; g.fillRect(0, 0, cloth.width, cloth.height);
+	g.globalCompositeOperation = 'multiply'; g.drawImage(stills.readerPlain, x - 10, y, cloth.width, h, 0, 0, cloth.width, h);
+	riverLineCloth.made = { from: stills, cloth };
+	return cloth;
+}
+
+/* ---------- Boats ---------- */
+const riverWind = { y: 0, gust: 0 }; // scrolling fast is wind in the sail
+function riverFeelWind() {
+	const moved = Math.abs(scrollY - riverWind.y) / innerHeight;
+	riverWind.y = scrollY; riverWind.gust = Math.max(riverWind.gust * 0.95, Math.min(1, moved * 6));
+	return riverWind.gust;
+}
+
+/** Cloth in the wind. `top` and `foot` say where its edges are at t, 0 at the mast and 1 at the free end.
+ * It is cut into upright strips that lean with the wave, inside one smooth outline, so neither letters nor edges show steps. */
+function riverCloth(g, picture, x, w, top, foot, strips) {
+	const slice = picture.width / strips, each = w / strips;
+	g.save(); riverOutline(g, x, w, top, foot); g.clip();
+	for (let i = 0; i < strips; i++) {
+		const t = i / strips, next = (i + 1) / strips, y = top(t), tall = foot(t) - y, lean = (top(next) + foot(next) - y - foot(t)) / 2 / each;
+		g.save(); g.transform(1, lean, 0, 1, x + i * each, y);
+		g.drawImage(picture, i * slice, 0, slice, picture.height, 0, -1.5, each + 0.8, tall + 3); g.restore();
+	}
+	g.restore();
+}
+function riverOutline(g, x, w, top, foot) {
+	const steps = Math.max(8, Math.min(40, Math.round(w / 8)));
+	g.beginPath(); g.moveTo(x, top(0));
+	for (let i = 1; i <= steps; i++) g.lineTo(x + w * i / steps, top(i / steps));
+	for (let i = steps; i >= 0; i--) g.lineTo(x + w * i / steps, foot(i / steps));
+}
+
+function riverHull(g, w, lift, colour, hasStripe) {
+	g.fillStyle = colour;
+	g.beginPath(); g.moveTo(-w * 0.68, -lift * 1.25); g.quadraticCurveTo(-w * 0.1, -lift * 0.35, w * 0.7, -lift * 1.35);
+	g.quadraticCurveTo(w * 0.58, lift * 0.55, w * 0.34, lift * 0.6); g.lineTo(-w * 0.42, lift * 0.6);
+	g.quadraticCurveTo(-w * 0.62, lift * 0.45, -w * 0.68, -lift * 1.25); g.fill();
+	if (!hasStripe) return;
+	g.strokeStyle = AMBER; g.lineWidth = lift * 0.13;
+	g.beginPath(); g.moveTo(-w * 0.65, -lift * 0.86); g.quadraticCurveTo(-w * 0.1, -lift * 0.02, w * 0.665, -lift * 0.95); g.stroke();
+}
+
+/** Someone reading at the back of the boat; `s` is as tall as their body. */
+function riverReader(g, x, y, s) {
+	const page = (side) => { g.beginPath(); g.moveTo(x + s * 0.44, y - s * 0.4); g.lineTo(x + s * (0.44 + side * 0.3), y - s * 0.73); g.lineTo(x + s * (0.44 + side * 0.25), y - s * 0.33); g.fill(); };
+	g.fillStyle = '#e7795c'; g.beginPath(); g.moveTo(x - s * 0.34, y); g.quadraticCurveTo(x - s * 0.34, y - s, x, y - s);
+	g.quadraticCurveTo(x + s * 0.3, y - s * 0.8, x + s * 0.3, y); g.fill();
+	g.fillStyle = '#f3c9a5'; g.beginPath(); g.arc(x + s * 0.06, y - s * 1.2, s * 0.26, 0, TAU); g.fill();
+	g.fillStyle = '#2b2338'; g.beginPath(); g.arc(x + s * 0.01, y - s * 1.27, s * 0.28, Math.PI * 0.75, Math.PI * 1.95); g.fill();
+	g.fillStyle = '#fffaf0'; page(-1); page(1);
+}
+
+function riverLantern(g, x, y, s, ms) {
+	riverGlow(g, x, y, s * (8 + 0.4 * Math.sin(ms / 230)), '255,190,95', 0.8);
+	g.fillStyle = '#ffe3a1'; g.beginPath(); g.roundRect(x - s * 0.4, y - s * 0.55, s * 0.8, s * 1.1, s * 0.25); g.fill();
+	g.fillStyle = '#2b2338'; g.fillRect(x - s * 0.45, y - s * 0.72, s * 0.9, s * 0.2); g.fillRect(x - s * 0.45, y + s * 0.5, s * 0.9, s * 0.16);
+}
+
+/** The boat upside down in the water, broken into rows that slide apart: first the hull, then the sail. */
+function riverReflection(g, picture, w, lift, deep, ms) {
+	const rows = 9, row = deep / rows;
+	g.fillStyle = '#14182c';
+	for (let i = 0; i < rows; i++) {
+		const slip = Math.sin(ms / 520 + i * 1.3) * (1 + i) * w * 0.004, y = lift * 0.6 + i * row;
+		g.globalAlpha = 0.34 * (1 - i / rows);
+		if (i < 4) g.fillRect(-w * (0.5 - i * 0.03) + slip, y, w * (1 - i * 0.06), row * 0.8);
+		else g.drawImage(picture, 0, picture.height * (1 - i * 0.05), picture.width, picture.height * 0.04, -w / 2 + slip, y, w, row * 0.72);
+	}
+	g.globalAlpha = 1;
+}
+
+function riverWake(g, w, lift, ms, gust) {
+	g.fillStyle = '#fff';
+	for (let i = 0; i < 9; i++) {
+		const run = (ms / 2600 * (1 + gust) + i / 9) % 1, side = i % 2 ? 1 : -1;
+		g.globalAlpha = 0.6 * Math.sin(run * Math.PI);
+		g.fillRect(side * w * (0.3 + run * 0.55) - w * 0.08, lift * (0.55 + (i % 4) * 0.24), w * (0.1 + 0.14 * run), Math.max(1.2, lift * 0.07));
+	}
+	g.globalAlpha = 1;
+}
+
+/** Our boat. `b` = { x, y: the waterline, w, h: the sail, ms, gust, deep: water below it, turn: of the sail, flag: draws it, lamp: 0 to 1 }. */
+function riverBoat(g, picture, b) {
+	const { w, h, ms, gust } = b, lift = w * 0.075, boom = lift * 1.9, wind = 0.5 + 0.5 * Math.sin(ms / 1700) + gust * 1.6;
+	const ripple = (t) => Math.sin(ms / 300 - t * 6) * h * (0.003 + 0.008 * gust) * t;
+	const top = (t) => -h - boom - h * 0.02 * t + Math.sin(t * Math.PI) * h * 0.012 + ripple(t);
+	const foot = (t) => -boom - Math.sin(t * Math.PI) * h * (0.035 + 0.025 * wind) + ripple(t) * 0.6;
+	const mast = -w / 2, sail = w * Math.max(0.03, Math.abs(Math.cos(b.turn * Math.PI))), seen = g.globalAlpha;
+	g.save(); g.translate(b.x, b.y + Math.sin(ms / 700) * w * 0.006);
+	if (seen === 1) riverReflection(g, picture, w, lift, b.deep, ms);
+	g.rotate(Math.sin(ms / 1100) * 0.012 + gust * 0.045);
+	if (b.lamp) riverGlow(g, 0, -boom - h * 0.45, h * 1.05, '255,190,95', 0.8 * b.lamp);
+	g.fillStyle = '#2b2a3f'; g.fillRect(mast - w * 0.024, -h - boom - w * 0.2, w * 0.024, h + boom + w * 0.18);
+	riverCloth(g, picture, mast, sail, top, foot, Math.max(12, Math.round(sail / (innerWidth < 760 ? 7 : 6))));
+	riverShade(g, mast, sail, top, foot);
+	g.strokeStyle = '#2b2a3f'; g.lineWidth = w * 0.016; g.lineCap = 'round';
+	g.beginPath(); g.moveTo(mast - w * 0.012, -boom + w * 0.012); g.lineTo(mast + sail, -boom + w * 0.004); g.stroke();
+	riverReader(g, -w * 0.59, -lift * 0.75, lift * 0.95);
+	riverHull(g, w, lift, '#1c2038', true);
+	if (b.lamp) riverLantern(g, w * 0.61, -lift * 1.9, lift * 0.62, ms);
+	b.flag(g, { mast, top: -h - boom - w * 0.18, w, h, boom });
+	g.restore();
+	if (seen < 1) return;
+	g.save(); g.translate(b.x, b.y); riverWake(g, w, lift, ms, gust); g.restore();
+}
+
+/** Light and shadow over the cloth, so it reads as a full sail. */
+function riverShade(g, x, w, top, foot) {
+	const shade = g.createLinearGradient(x, 0, x + w, 0);
+	for (let i = 0; i <= 10; i++) shade.addColorStop(i / 10, `rgba(27,32,70,${0.25 * (1 - i / 10) ** 5 + 0.17 * (i / 10) ** 5})`);
+	g.fillStyle = shade; riverOutline(g, x, w, top, foot); g.fill();
+}
+
+/** The plain pennant. */
+function riverPennant(g, { mast, top, w }, ms) {
+	const wave = Math.sin(ms / 190) * w * 0.018;
+	g.fillStyle = AMBER; g.beginPath(); g.moveTo(mast, top);
+	g.quadraticCurveTo(mast + w * 0.12, top + wave, mast + w * 0.24, top + w * 0.05 - wave);
+	g.quadraticCurveTo(mast + w * 0.12, top + w * 0.075 + wave, mast, top + w * 0.1); g.fill();
+}
+
+/** The kept line on its way from the page (0) to the top of the mast (1), where it flies as the flag. */
+function riverLineFlag(g, { mast, top, w, h, boom }, ms, way) {
+	const cloth = riverLineCloth(), [x, y] = LINE, scale = w / RIVER_SAIL.width, long = cloth.width * scale, high = cloth.height * scale;
+	const fromX = mast + (x - 10) * scale, fromY = -h - boom + (y - riverLineTop()) * h / RIVER_SAIL.height, arc = Math.sin(way * Math.PI);
+	const left = mix(fromX, mast, way) + arc * w * 0.16, up = mix(fromY, top, way), wave = high * (0.05 + 0.13 * way + 0.3 * arc);
+	const edge = (t) => up + Math.sin(ms / 210 - t * 5) * wave * t;
+	riverCloth(g, cloth, left, long * (1 + 0.12 * arc), edge, (t) => edge(t) + high * (1 + 0.1 * arc), 26);
+}
+
+/* ---------- Paper boats: an article you share folds itself into one ---------- */
+const RIVER_FLAT = [[-0.5, 0], [-0.5, 0.5], [0.5, 0.5], [0.5, 0], [0.5, -0.5], [0, -0.5], [-0.5, -0.5]]; // the card's outline, corner for corner ...
+const RIVER_FOLDED = [[-0.5, -0.13], [-0.29, 0.16], [0.29, 0.16], [0.5, -0.13], [0.17, -0.05], [0, -0.44], [-0.17, -0.05]]; // ... with the paper boat's
+function riverPaper(g, card, w, boatW, fold) {
+	const h = w * card.height / card.width, points = RIVER_FLAT.map(([x, y], i) => [mix(x * w, RIVER_FOLDED[i][0] * boatW, fold), mix(y * h, RIVER_FOLDED[i][1] * boatW, fold)]);
+	const outline = () => { g.beginPath(); points.forEach((point) => g.lineTo(...point)); g.closePath(); };
+	const wide = mix(w, boatW, fold), tall = mix(h, boatW * 0.62, fold), up = mix(h / 2, boatW * 0.45, fold);
+	g.save(); outline(); g.clip();
+	g.drawImage(card, 0, 0, card.width, mix(card.height, card.width * 0.46, fold), -wide / 2, -up, wide, tall);
+	if (fold > 0.4) { // the folds: one side of the peak in shade, the turned-up brim in front lighter
+		g.globalAlpha = (fold - 0.4) / 0.6;
+		const face = (colour, ...corners) => { g.fillStyle = colour; g.beginPath(); corners.forEach(([x, y]) => g.lineTo(x * boatW, y * boatW)); g.fill(); };
+		face('#0b173a40', [0, -0.44], [0.17, -0.05], [0, 0]);
+		face('#ffffff3d', [-0.5, -0.13], [-0.29, 0.16], [0.29, 0.16], [0.5, -0.13], [0, 0]);
+		face('#0b173a26', [0, 0], [0.5, -0.13], [0.29, 0.16], [0.06, 0.16]);
+	}
+	g.restore();
+	outline(); g.strokeStyle = '#fffaf0'; g.lineWidth = Math.max(1.5, wide * 0.012); g.lineJoin = 'round'; g.stroke();
+}
+/** Rings on the water where something has come down. `t` runs from 0 to 1. */
+function riverSplash(g, x, y, size, t) {
+	if (t <= 0 || t >= 1) return;
+	g.save(); g.translate(x, y); g.strokeStyle = g.fillStyle = '#fffaf0'; g.globalAlpha = (1 - t) * 0.8; g.lineWidth = Math.max(1.5, size * 0.014);
+	for (const late of [0, 0.22]) { const wide = Math.max(0, t - late) * size; g.beginPath(); g.ellipse(0, 0, wide, wide * 0.17, 0, 0, 7); g.stroke(); }
+	g.restore();
+}
+
+/** The whale of the book, or as much of it as anyone sees: its tail, `up` from 0 to 1 out of the water. */
+const RIVER_TAIL = new Path2D('M-19 12 C-14 -18 -9 -44 -6 -60 C-26 -55 -60 -62 -80 -97 C-54 -93 -19 -97 0 -77 C19 -97 54 -93 80 -97 C60 -62 26 -55 6 -60 C9 -44 14 -18 19 12Z');
+const RIVER_TAIL_LIGHT = new Path2D('M0 -77 C19 -97 54 -93 80 -97 C62 -76 34 -70 9 -72 C4 -62 6 -30 8 12 L0 12Z');
+function riverWhale(g, x, y, size, up, ms) {
+	if (up <= 0) return;
+	const k = size / 100, sway = Math.sin(ms / 1100) * 0.04, tail = (alpha) => {
+		g.globalAlpha = alpha; g.translate(0, (1 - up) * 112); g.rotate(sway + (1 - up) * 0.25);
+		g.fillStyle = '#1d3a57'; g.fill(RIVER_TAIL); g.fillStyle = '#5d8aa5'; g.globalAlpha = alpha * 0.45; g.fill(RIVER_TAIL_LIGHT);
+	};
+	g.save(); g.beginPath(); g.rect(x - size * 1.2, y, size * 2.4, size * 0.4); g.clip(); g.translate(x, y); g.scale(k, -k * 0.34); tail(0.3); g.restore();
+	g.save(); g.beginPath(); g.rect(x - size * 1.2, y - size * 1.3, size * 2.4, size * 1.3); g.clip(); g.translate(x, y); g.scale(k, k); tail(1); g.restore();
+	g.save(); g.translate(x, y); g.strokeStyle = '#eaf6f5'; g.lineCap = 'round'; // water running off it, and foam round it
+	for (let i = 1; i < 12; i += 2) {
+		const fall = (ms / 1300 + chance(i + 5)) % 1, off = (i - 5.5) / 5.5, from = -size * up * (0.92 - Math.abs(off) * 0.05);
+		g.globalAlpha = (1 - fall) * 0.75 * clamp(up * 1.5 - 0.4); g.lineWidth = Math.max(1.2, size * 0.012);
+		g.beginPath(); g.moveTo(off * size * 0.7, Math.min(0, from + fall * size * 0.8)); g.lineTo(off * size * 0.7, Math.min(0, from + fall * size * 0.8 + size * 0.07)); g.stroke();
+	}
+	g.lineWidth = Math.max(1.5, size * 0.016);
+	for (const ring of [0.3, 0.52, 0.78]) { g.globalAlpha = (0.85 - ring) * up; g.beginPath(); g.ellipse(0, 0, size * (ring + 0.03 * Math.sin(ms / 300 + ring * 9)), size * ring * 0.13, 0, 0, 7); g.stroke(); }
+	g.restore();
+}
+
+/* ---------- The stage ---------- */

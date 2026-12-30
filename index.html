@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Afterread: an e-reader and a read-later app</title>
+<meta name="description" content="Share or paste a link and read it later. Read your books here too. Keep one line, and it comes back before you forget.">
+<meta name="theme-color" content="#8fa3c4">
+<!-- What a shared link shows. These two need the full address: change them if the site moves. -->
+<meta property="og:url" content="https://ghost-deku.github.io/afterread-site/">
+<meta property="og:image" content="https://ghost-deku.github.io/afterread-site/pictures/preview.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Built with Afterread">
+<meta property="og:description" content="You will forget this page. There is an easter egg on it. Can you find it?">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="pictures/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="pictures/icon-touch.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inknut+Antiqua&family=Alegreya+Sans:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="preload" as="image" href="pictures/river-1.webp">
+<link rel="preload" as="image" href="pictures/river-2.webp">
+<noscript><style>#name { display: none; } .stage { position: static; height: auto; } .passage + .passage { margin-top: 0; } #end { margin-top: 0; background: #1b2444; } #tell, #again { display: none; }</style></noscript>
+</head>
+<body>
+<canvas id="ground" aria-hidden="true"></canvas>
+<canvas id="scene" aria-hidden="true"></canvas>
+<canvas id="loose" aria-hidden="true"></canvas>
+<header><img class="icon" src="pictures/icon.svg" alt=""><b id="slot">Afterread</b><span id="count" aria-live="polite"></span><a class="open" href="https://afterread.vercel.app">Open the app</a></header>
+<main>
+<section class="passage"><div class="stage"><h1>Built with Afterread</h1><p>You will forget this page. Tap a word to keep it.</p></div></section>
+<section class="passage"><div class="stage"><p>Share or paste a link. Read it later.</p></div></section>
+<section class="passage"><div class="stage"><p>Read your books here too.</p></div></section>
+<section class="passage"><div class="stage"><p>Keep one line.</p></div></section>
+<section class="passage"><div class="stage"><p>It comes back before you forget.</p></div></section>
+<section id="end" aria-live="polite"><h2 id="endTitle"></h2><div id="kept"></div><p id="endText"></p>
+<div class="acts"><a class="open" href="https://afterread.vercel.app">Open the app</a><button id="again">Read the page again</button></div><p>An e-reader and a read-later app. By invitation, for family and friends.</p>
+<div id="egg"><h3>There is an easter egg.</h3>
+<svg viewBox="0 0 60 76" aria-hidden="true"><clipPath id="shell"><path d="M30 2C45 2 58 27 58 46a28 28 0 0 1-56 0C2 27 15 2 30 2Z"/></clipPath><g clip-path="url(#shell)"><path fill="#f8a874" d="M0 0h60v76H0z"/><circle cx="39" cy="24" r="6" fill="#fff6e2"/><path fill="#7a78a6" d="M0 36q14-12 28-3t32-5v48H0z"/><path fill="#39437a" d="M0 45q16-8 32-1t28-3v35H0z"/><path fill="#62a6cb" d="M0 52h60v24H0z"/><path fill="none" stroke="#fff6e2" stroke-width="2" stroke-linecap="round" d="M12 58h12M33 62h14M20 67h13"/></g></svg><p>Something on this page is also hidden in the app. Found it? Tell the world, but don't say where.</p><button id="tell">Share your find</button><span role="status"></span></div></section>
+</main>
+<div id="name" aria-hidden="true">Afterread<span>Afterread</span></div>
+
+<script src="js/tools.js"></script>
+<script src="js/words.js"></script>
+<script src="js/letters.js"></script>
+<script src="js/pictures.js"></script>
+<script src="js/river.js"></script>
+<script src="js/boat.js"></script>
+<script src="js/journey.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

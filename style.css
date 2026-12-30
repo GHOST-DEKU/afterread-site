@@ -1,0 +1,84 @@
+/* The website of Afterread. One river from dawn to night: words stand in the sky, the boat sails below them. */
+@font-face { font-family: Literata; src: url(fonts/literata-600.woff2) format("woff2"); font-weight: 600; font-display: swap; }
+
+:root { --ground: #8fa3c4; --words: #1b2444; --light: #fff3dc; --mark: #f7c65b; --mark-ink: #2b1c08; --read: "Inknut Antiqua", serif; --ui: "Alegreya Sans", sans-serif; --weight: 400; --tight: -.045em; --tight-text: -.025em; }
+* { box-sizing: border-box; margin: 0; }
+html { background: var(--ground); }
+body { color: var(--words); font: 16px/1.5 var(--ui); overflow-x: clip; }
+a, button { color: inherit; font: inherit; }
+:focus-visible { outline: 3px solid var(--mark); outline-offset: 4px; border-radius: 6px; }
+
+/* Layers, back to front: the river, the boat, the loose letters, the readable words, the bar. */
+#ground, #scene { position: fixed; inset: 0; z-index: 0; width: 100%; height: 100%; pointer-events: none; }
+#loose { position: fixed; inset: 0; z-index: 1; width: 100%; height: 100%; pointer-events: none; }
+main { position: relative; z-index: 2; }
+
+header { position: fixed; inset: 0 0 auto; z-index: 3; display: flex; align-items: center; gap: 10px; padding: 16px clamp(18px, 4vw, 56px); transition: color .3s; }
+header .icon { flex: none; width: 44px; height: 44px; }
+header b { font: var(--weight) 21px/1 var(--read); margin-right: auto; visibility: hidden; }
+header .open, #end .open { font-family: var(--ui); }
+.open { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 22px; background: var(--words); color: var(--light); font-weight: 600; text-decoration: none; }
+.open, #count { white-space: nowrap; }
+@media (max-width: 480px) { header .open { padding: 0 15px; } header #count { min-width: 0; } }
+#count { min-width: 5.5em; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* Each line is held still while it is read, then lets go of its letters. Its height and --here (how far it has settled into the sky) are set in script. */
+.passage { position: relative; pointer-events: none; }
+.stage { position: sticky; top: 0; height: 100vh; height: 100svh; display: flex; flex-direction: column; padding: clamp(96px, 13vh, 150px) clamp(18px, 4vw, 56px) 96px; opacity: var(--here, 1); }
+/* The highlighted name: it stands in the first sentence, outlasts every other word, and ends up beside the icon. */
+.passage + .passage { margin-top: -62vh; }
+.passage h1, .passage p { pointer-events: auto; font: var(--weight) clamp(33px, 4.7vw, 92px)/1.34 var(--read); letter-spacing: var(--tight-text); font-kerning: none; font-variant-ligatures: none; }
+.passage h1 { max-width: 50vw; font-size: clamp(48px, 6.4vw, 124px); letter-spacing: var(--tight); }
+.passage p { max-width: 56vw; text-wrap: balance; }
+.passage h1 + p { max-width: 50vw; margin-top: .3em; font-size: clamp(18px, 1.75vw, 27px); line-height: 1.4; letter-spacing: 0; }
+.passage:nth-of-type(5) p { color: var(--light); }
+/* river.js says when it is dusk. */
+.dusk header { color: var(--light); }
+.dusk header .open { background: var(--mark); color: var(--mark-ink); }
+.w.name { color: transparent; background: none; cursor: default; text-decoration: none !important; }
+#name { position: fixed; left: 0; top: 0; z-index: 3; transform-origin: 0 0; font-family: var(--read); font-weight: var(--weight); letter-spacing: var(--tight); line-height: 1; font-kerning: none; font-variant-ligatures: none; white-space: nowrap; color: var(--words); pointer-events: none; will-change: transform; }
+/* A marker is drawn across it while you watch, a moment after the page has opened. The dark letters come with the ink. */
+#name span { position: absolute; inset: 0; color: var(--mark-ink); clip-path: polygon(-6% -30%, -6% -30%, -11% 130%, -11% 130%); }
+#name span::before { content: ""; position: absolute; z-index: -1; inset: -.01em -.09em -.09em; border-radius: .05em .13em .09em .16em; rotate: -.5deg; background: var(--mark); }
+.marked #name span { clip-path: polygon(-6% -30%, 112% -30%, 107% 130%, -11% 130%); transition: clip-path 1.05s cubic-bezier(.55, .06, .25, 1); }
+@media (prefers-reduced-motion: reduce) { .marked #name span { transition: none; } }
+
+/* inline-block: this typeface has very tall letter boxes, and a tap on one row must not land on the word below. */
+.w { display: inline-block; cursor: pointer; border-radius: .12em; background: linear-gradient(var(--mark), var(--mark)) 0 74% / 0 66% no-repeat; transition: background-size .28s cubic-bezier(.2, .8, .2, 1); -webkit-user-select: none; user-select: none; }
+@media (hover: hover) { .w:hover { text-decoration: underline; text-decoration-color: var(--mark); text-decoration-thickness: .05em; text-underline-offset: .16em; } }
+.w.kept { color: var(--mark-ink); background-size: 100% 66%; }
+.w.gone:not(.kept) { color: transparent; text-decoration: none; cursor: default; }
+
+#end { position: relative; min-height: 100vh; min-height: 100svh; margin-top: -30vh; display: flex; flex-direction: column; align-items: flex-start; gap: 18px; padding: clamp(96px, 13vh, 150px) clamp(18px, 4vw, 56px) 190px; color: var(--light); }
+#end > * { max-width: 46vw; }
+#end h2 { font: var(--weight) clamp(30px, 4vw, 54px)/1.15 var(--read); letter-spacing: -.015em; }
+#kept { max-width: 17em; font: var(--weight) clamp(34px, 6.4vw, 92px)/1.6 var(--read); letter-spacing: -.02em; }
+#kept span { display: inline-block; margin: 0 .22em .1em 0; padding: 0 .1em; border-radius: .1em; background: var(--mark); color: var(--mark-ink); line-height: 1.18; }
+.settled #kept span { animation: settle .9s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i) * 70ms); }
+@keyframes settle { from { transform: translate(var(--dx), -46vh) rotate(var(--turn)); } }
+#end p { max-width: 34em; font-size: 18px; }
+#end .acts { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; }
+#end .open { background: var(--mark); color: var(--mark-ink); min-height: 52px; padding: 0 28px; border-radius: 26px; font-size: 18px; }
+#again { min-height: 44px; border: 0; background: none; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+
+/* The easter egg note: the one pale, tilted thing in the night, so it is spotted at once and passed on. */
+#egg { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px 18px; max-width: 460px; margin-top: 4px; padding: 16px 20px 18px; border-radius: 6px; background: #fffaf0; color: #1b2444; rotate: -2deg; box-shadow: 0 0 60px rgba(255, 226, 174, .45), 0 10px 24px rgba(8, 12, 32, .45); }
+#egg h3, #egg p { margin: 0; }
+#egg h3 { grid-column: 1 / 3; font: var(--weight) clamp(22px, 1.8vw, 28px)/1.4 var(--read); }
+#egg p { grid-column: 1; font-size: 17px; line-height: 1.4; }
+#egg svg { grid-area: 2 / 2 / 4; width: 62px; transform-origin: 50% 92%; }
+.settled #egg svg { animation: rock 1.1s ease-in-out .9s 3; } /* three times, then it is still */
+@keyframes rock { 25% { rotate: -11deg; } 75% { rotate: 11deg; } }
+@media (prefers-reduced-motion: reduce) { .settled #egg svg { animation: none; } }
+#egg button { justify-self: start; min-height: 44px; margin-top: 4px; padding: 0 20px; border: 0; border-radius: 22px; background: #1b2444; color: #fff3dc; font: 600 16px var(--ui); cursor: pointer; }
+#egg span { grid-column: 1 / 3; font-size: 15px; }
+#egg span:empty { display: none; }
+
+@media (max-width: 374px) { header #count { display: none; } } /* no room beside the name; the end shows what was kept */
+
+/* A tall screen: the words above, the boat below; at the end the words leave room for it. */
+@media (max-aspect-ratio: 1/1) {
+	.passage h1, .passage p, .passage h1 + p, #end > * { max-width: none; }
+	#end { gap: 20px; padding-bottom: 250px; }
+	#egg { max-width: 460px; }
+}
