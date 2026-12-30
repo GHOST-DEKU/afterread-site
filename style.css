@@ -11,14 +11,16 @@ a, button { color: inherit; font: inherit; }
 /* Layers, back to front: the sky, the name (it rises behind the hills), the land, the boat, the loose letters, the readable words, the bar. */
 #sky, #ground, #scene { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 #sky { z-index: 0; } #ground { z-index: 2; } #scene { z-index: 3; }
+#grain { position: fixed; inset: 0; z-index: 3; pointer-events: none; }
 #ground, #scene { opacity: 0; transition: opacity 1s; }
 .has-land #ground, .has-boat #scene { opacity: 1; } /* they fade in once they have arrived */
 #loose { position: fixed; inset: 0; z-index: 4; width: 100%; height: 100%; pointer-events: none; }
 main { position: relative; z-index: 4; }
 
 header { position: fixed; inset: 0 0 auto; z-index: 5; display: flex; align-items: center; gap: 10px; padding: 16px clamp(18px, 4vw, 56px); transition: color .3s; }
+header .home { display: flex; align-items: center; gap: 10px; margin-right: auto; text-decoration: none; }
 header .icon { flex: none; width: 44px; height: 44px; }
-header b { font: var(--weight) 21px/1 var(--read); margin-right: auto; visibility: hidden; }
+header b { font: var(--weight) 21px/1 var(--read); visibility: hidden; }
 header .open, #end .open { font-family: var(--ui); }
 .open { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 22px; background: var(--words); color: var(--light); font-weight: 600; text-decoration: none; }
 .open, #count { white-space: nowrap; }
@@ -30,14 +32,14 @@ header .open, #end .open { font-family: var(--ui); }
 .stage { position: sticky; top: 0; height: 100vh; height: 100svh; display: flex; flex-direction: column; padding: clamp(96px, 13vh, 150px) clamp(18px, 4vw, 56px) 96px; opacity: var(--here, 1); }
 /* The highlighted name: it stands in the first sentence, outlasts every other word, and ends up beside the icon. */
 .passage + .passage { margin-top: -62vh; }
-.passage h1, .passage p { pointer-events: auto; font: var(--weight) clamp(33px, 4.4vw, 88px)/1.34 var(--read); letter-spacing: var(--tight-text); font-kerning: none; font-variant-ligatures: none; text-align: center; text-wrap: balance; }
+.passage h1, .passage p { pointer-events: auto; font: var(--weight) clamp(33px, 4.1vw, 84px)/1.34 var(--read); letter-spacing: var(--tight-text); font-kerning: none; font-variant-ligatures: none; text-align: center; text-wrap: balance; }
 /* The title: the name is as wide as the window allows and stands on the horizon (--ridge, set in script). */
 .passage h1 { position: absolute; left: 0; right: 0; bottom: calc(100% - var(--ridge, 50vh)); font-size: clamp(30px, 4.6vw, 96px); line-height: 1.1; letter-spacing: var(--tight-text); }
 @media (prefers-reduced-motion: no-preference) { .passage h1 .w:not(.name) { animation: arrive 1s .5s ease-out backwards; } .passage h1 + p { animation: arrive 1s 2.3s ease-out backwards; } }
 @keyframes arrive { from { opacity: 0; } }
 .w.name { display: block; width: max-content; margin: 0 auto; font-size: min(15.6vw, 38vh); line-height: 1.12; letter-spacing: var(--tight); }
 .passage h1 + p { position: absolute; left: 0; right: 0; bottom: max(1.7vh, 12px); font-size: clamp(16px, 1.55vw, 25px); line-height: 1.4; letter-spacing: 0; color: var(--light); }
-.passage:nth-of-type(5) p { color: var(--light); }
+.passage + .passage p { color: var(--light); }
 @media (max-width: 520px) { .passage:nth-of-type(4) p { padding: 0 calc(50% - 4.3em); text-wrap: wrap; } } /* "Tap it." on a row of its own */
 /* river.js says when it is dusk. */
 .dusk header { color: var(--light); }
@@ -67,29 +69,49 @@ header .open, #end .open { font-family: var(--ui); }
 #end p { max-width: 34em; font-size: clamp(18px, 1.5vw, 23px); }
 #end .acts { display: flex; justify-content: center; flex-wrap: wrap; align-items: center; gap: 12px 22px; }
 #end .open { background: var(--mark); color: var(--mark-ink); min-height: 52px; padding: 0 28px; border-radius: 26px; font-size: 18px; }
-#again { min-height: 44px; border: 0; background: none; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+#card { min-height: 52px; padding: 0 24px; border: 2px solid var(--mark); border-radius: 26px; background: none; font: 600 18px var(--ui); cursor: pointer; }
 
-/* The way on. */
-#on { position: fixed; right: clamp(14px, 4vw, 56px); bottom: 14px; z-index: 5; width: 48px; height: 48px; padding: 11px; border: 0; border-radius: 24px; background: var(--light); color: var(--words); cursor: pointer; transition: opacity .4s, visibility .4s; }
-#on svg { display: block; width: 26px; height: 26px; }
+/* The way on, and the sound of the river. */
+#sound { left: clamp(14px, 4vw, 56px); }
+#sound .waves, #sound[aria-pressed=true] .none { display: none; }
+#sound[aria-pressed=true] .waves { display: inline; }
+#on { right: clamp(14px, 4vw, 56px); }
+#on, #sound { position: fixed; bottom: 14px; z-index: 5; width: 48px; height: 48px; padding: 11px; border: 0; border-radius: 24px; background: rgba(17, 26, 58, .72); box-shadow: inset 0 0 0 1.5px rgba(255, 243, 220, .45); color: var(--light); cursor: pointer; }
+#on svg, #sound svg { display: block; width: 26px; height: 26px; }
+#on svg { transition: rotate .4s; }
 @media (prefers-reduced-motion: no-preference) { #on svg { animation: nod 2.6s ease-in-out infinite; } }
 @keyframes nod { 50% { translate: 0 4px; } }
-.settled #on { opacity: 0; visibility: hidden; }
+.settled #on svg { rotate: 180deg; } /* at the end it leads back to the start */
 
 /* What the visitor does: a link pasted into the sky, a line tapped on the sail. visitor.js places both and says when they are there. */
-#paste, #lines { position: fixed; left: 0; top: 0; z-index: 4; visibility: hidden; opacity: 0; transition: opacity .35s, visibility .35s; }
-#paste.on, #lines.on { visibility: visible; opacity: 1; }
-#paste { left: 50%; width: min(440px, calc(100vw - 36px)); translate: -50%; display: flex; padding: 5px; border-radius: 30px; background: #fff; box-shadow: 4px 6px 0 var(--words); }
+#paste, .over { position: fixed; left: 0; top: 0; z-index: 4; visibility: hidden; opacity: 0; transition: opacity .35s, visibility .35s; }
+#paste.on, .over.on { visibility: visible; opacity: 1; }
+#paste { left: 50%; width: min(440px, calc(100vw - 36px)); translate: -50%; display: flex; padding: 5px; border-radius: 30px; background: #fffaf0; box-shadow: 0 14px 34px rgba(12, 36, 74, .32), inset 0 0 0 1px rgba(255, 255, 255, .8); }
 #link { flex: 1; min-width: 0; height: 46px; padding: 0 8px 0 18px; border: 0; border-radius: 24px; outline: 0; background: none; color: var(--words); font: 500 18px var(--ui); }
 #link::placeholder { color: #56608a; opacity: 1; }
 #paste:focus-within { outline: 3px solid var(--mark); outline-offset: 3px; }
 #paste button { height: 46px; padding: 0 20px; border: 0; border-radius: 24px; background: var(--mark); color: var(--mark-ink); font: 700 17px var(--ui); cursor: pointer; }
-#paste span { position: absolute; left: 0; right: 0; top: calc(100% + 12px); text-align: center; font: 500 16px var(--ui); color: var(--words); }
-#lines { display: grid; }
-#lines button { border: 0; border-radius: 6px; background: none; cursor: pointer; }
+#paste span { position: absolute; left: 0; right: 0; top: calc(100% + 12px); text-align: center; font: 500 17px var(--ui); color: var(--light); }
+#lines, #answers { display: grid; }
+#leaves { display: grid; grid-template-columns: 2fr 3fr; }
+.over button { border: 0; border-radius: 6px; background: none; cursor: pointer; }
+
+#hint { position: fixed; left: 50%; bottom: 18px; z-index: 5; translate: -50%; padding: 8px 18px; border-radius: 20px; background: var(--words); color: var(--light); font: 500 17px/1.4 var(--ui); white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .4s; }
+#hint.on { opacity: 1; }
+
+/* The postcard, held up in front of the night. */
+#postcard { width: min(92vw, calc((100vh - 150px) * .8)); max-width: 540px; max-height: none; margin: auto; padding: 0; border: 0; background: none; color: var(--light); text-align: center; overflow: visible; }
+#postcard::backdrop { background: rgba(8, 12, 32, .72); }
+#postcard canvas { display: block; width: 100%; margin-bottom: 14px; border: 10px solid #fffaf0; border-radius: 4px; box-shadow: 0 24px 60px rgba(0, 0, 0, .5); }
+@media (prefers-reduced-motion: no-preference) { #postcard[open] canvas { animation: post .7s cubic-bezier(.2, .8, .2, 1); } }
+@keyframes post { from { transform: translateY(60vh) rotate(9deg); } }
+#postcard button { min-height: 48px; margin: 0 5px; padding: 0 24px; border: 0; border-radius: 24px; background: var(--mark); color: var(--mark-ink); font: 700 17px var(--ui); cursor: pointer; }
+#postcard .close { position: absolute; right: -8px; top: -14px; z-index: 1; width: 48px; padding: 12px; margin: 0; background: #fffaf0; color: #1b2444; }
+#postcard .close svg { display: block; }
+#postcard p { min-height: 1.6em; padding-top: 6px; }
 
 /* The easter egg note: the one pale, tilted thing in the night, so it is spotted at once and passed on. */
-#egg { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px 18px; position: absolute; left: clamp(18px, 4vw, 56px); bottom: 8vh; max-width: 430px; text-align: left; padding: 16px 20px 18px; border-radius: 6px; background: #fffaf0; color: #1b2444; rotate: -2deg; box-shadow: 0 0 60px rgba(255, 226, 174, .45), 0 10px 24px rgba(8, 12, 32, .45); }
+#egg { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px 18px; position: absolute; left: clamp(18px, 4vw, 56px); bottom: max(9vh, 84px); max-width: 430px; text-align: left; padding: 16px 20px 18px; border-radius: 6px; background: #fffaf0; color: #1b2444; rotate: -2deg; box-shadow: 0 0 60px rgba(255, 226, 174, .45), 0 10px 24px rgba(8, 12, 32, .45); }
 #egg h3, #egg p { margin: 0; }
 #egg h3 { grid-column: 1 / 3; font: var(--weight) clamp(22px, 1.8vw, 28px)/1.4 var(--read); }
 #egg p { grid-column: 1; font-size: 17px; line-height: 1.4; }
@@ -120,5 +142,9 @@ header .open, #end .open { font-family: var(--ui); }
 	#end h2 { font-size: 30px; }
 	#kept { font-size: 24px; }
 	#paste { scale: .84; transform-origin: 50% 0; }
-	#egg { bottom: 10px; scale: .72; transform-origin: 0 100%; }
+	#postcard[open] { display: grid; grid-template-columns: auto auto; align-content: center; align-items: center; gap: 10px 24px; width: max-content; }
+	#postcard div { grid-row: 1 / 4; width: calc((100vh - 60px) * .8); }
+	#postcard canvas { margin: 0; }
+	#postcard p { max-width: 14em; }
+	#egg { left: 76px; bottom: 10px; scale: .72; transform-origin: 0 100%; }
 }

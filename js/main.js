@@ -16,7 +16,7 @@ function paintGround() {
 	const at = flow.y / high, whole = (document.documentElement.scrollHeight - innerHeight) / high, key = [at, wide, high, sheetsReady].join();
 	if (key === painted) return;
 	painted = key;
-	riverPaint(sized(skyCanvas, skyPen, 0.5), sized(groundCanvas, groundPen, 1.25), // the sky is soft: half as sharp is enough, and four times as quick
+	riverPaint(sized(skyCanvas, skyPen, 1), sized(groundCanvas, groundPen, 1.25),
 		 wide, innerHeight, at, whole);
 }
 
@@ -68,6 +68,7 @@ function paint(now) {
 	placeName(passages[0].stage.getBoundingClientRect().top, now);
 	for (const passage of passages) if (paintLeaving(passage, now / 1000)) moving = true;
 	document.body.classList.toggle('settled', $('end').getBoundingClientRect().top < innerHeight * 0.45);
+	$('on').setAttribute('aria-label', atEnd() ? 'Back to the start' : 'Go on');
 	if (moving || isFollowing || sway.x !== sway.to || opening.from === null || now < opening.from + 2100) draw();
 	document.body.classList.toggle('marked', calm.matches || (opening.from !== null && now > opening.from + 1500));
 }

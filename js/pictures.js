@@ -16,7 +16,7 @@ async function readyPhotos() {
 }
 
 /* ---------- The book: Moby-Dick (1851, long out of copyright). Its cover is drawn here, its pages are photographed in the app ---------- */
-const BOOK = { w: 585, h: 740, pages: [], turn: 2300 };
+const BOOK = { w: 585, h: 740, pages: [] };
 async function readyBook() {
 	const [cover, ...pages] = await Promise.all([document.fonts.load('600 78px Literata').then(() => { const sheet = newSheet(BOOK.w * 1.5, BOOK.h * 1.5), g = sheet.getContext('2d'); g.scale(1.5, 1.5); bookCover(g); return sheet; }), ...[1, 2, 3].map((n) => loadPicture('book-' + n))]);
 	BOOK.pages = [cover, ...pages];
@@ -31,11 +31,6 @@ function bookCover(g) {
 	g.fillStyle = '#fff'; g.textAlign = 'center';
 	g.font = '600 78px Literata, serif'; g.fillText('Moby-Dick', w / 2, 136);
 	g.font = '400 30px Literata, serif'; g.fillText('Herman Melville', w / 2, 190);
-}
-/** Which page lies open, which leaf is on its way and how far (0 flat, 1 upright at the spine). At the end the cover falls shut again. */
-function bookAt(ms, pages = BOOK.pages) {
-	const at = Math.max(0, ms) % (BOOK.turn * pages.length), now = Math.floor(at / BOOK.turn), go = between(at % BOOK.turn, BOOK.turn - 620, 620), shuts = now === pages.length - 1;
-	return { now, at, open: pages[shuts || !go ? now : now + 1], leaf: go ? pages[shuts ? 0 : now] : null, raised: shuts ? 1 - go : go };
 }
 /** The turning leaf, held at its left edge; its free edge comes towards you. */
 function bookLeaf(g, { leaf, raised }) {

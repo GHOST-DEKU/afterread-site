@@ -57,7 +57,7 @@ function writeEnd() {
 	const hasLine = typeof kept !== 'undefined' && kept.byVisitor; // visitor.js comes later
 	$('endTitle').textContent = phrases.length ? 'This is what you kept.' : hasLine ? 'You kept one line.' : 'You kept nothing.';
 	$('endText').textContent = phrases.length || hasLine
-		? 'Afterread keeps your lines, and brings them back.'
+		? hasLine && kept.remembered ? 'And you remembered it. Afterread will ask you again.' : 'Afterread keeps your lines, and brings them back.'
 		: 'Most reading ends like this. Go back up and tap a line.';
 	$('kept').hidden = !phrases.length;
 	$('kept').replaceChildren(...phrases.map((phrase, i) => {
@@ -67,12 +67,15 @@ function writeEnd() {
 		return span;
 	}));
 }
-/** The arrow goes on to the next part. */
+const scrollTowards = (top) => scrollTo({ top, behavior: calm.matches ? 'auto' : 'smooth' });
+const atEnd = () => document.body.classList.contains('settled');
+document.querySelector('.home').onclick = (event) => { event.preventDefault(); scrollTowards(0); };
+/** The arrow goes on to the next part, and from the end back to the start. */
 $('on').onclick = () => {
+	if (atEnd()) { scrollTowards(0); return; }
 	const places = [...passages.slice(1).map(({ section }) => section.offsetTop + high * 0.08), document.documentElement.scrollHeight];
-	scrollTo({ top: places.find((place) => place > scrollY + high * 0.2) ?? 0, behavior: calm.matches ? 'auto' : 'smooth' });
+	scrollTowards(places.find((place) => place > scrollY + high * 0.2));
 };
-$('again').onclick = () => scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' });
 
 writeEnd();
 

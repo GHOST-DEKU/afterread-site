@@ -13,8 +13,8 @@ const RIVER_RIDGES = [
 const RIVER_HIGH = 400, RIVER_TOP = 110, RIVER_SHORE = 292, RIVER_SAILS = 334; // top of the land, far bank, and where our boat floats
 /** The sky overhead and at the horizon, at each hour of the painter. */
 const RIVER_HOURS = [
-	['#8fa3c4', '#f6cdb5'], ['#86b4d2', '#f3ead3'], ['#62a6cb', '#dcecdf'], ['#8fb0bd', '#fbdf9f'],
-	['#7a78a6', '#f8a874'], ['#39437a', '#db9db0'], ['#0c1736', '#44608f'], ['#22396a', '#a9b6cb']
+	['#8b97de', '#ffc5a6'], ['#2f86bf', '#e6f5ee'], ['#1b76b4', '#d3efec'], ['#2c7c9f', '#ffdc92'],
+	['#5a4a92', '#ff9d68'], ['#2a2c70', '#ee8ea6'], ['#070f2c', '#3e5c96'], ['#22396a', '#a9b6cb']
 ].map((hour) => hour.map((hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))));
 
 const riverBlend = (a, b, t) => a.map((part, i) => mix(part, b[i], t));
@@ -31,7 +31,7 @@ function riverNear(at) {
 /** Where the title stands: just behind the tops of the first hills. */
 const riverHorizon = (w, h) => h - riverTall(w, h) * (1 - (w > h ? 158 : 148) / RIVER_HIGH);
 const riverNight = (hour) => clamp(1 - Math.abs(hour - 6));
-const riverSheets = { tall: 0, ready: [], clouds: null, tinted: null, stars: null, glows: {} };
+const riverSheets = { tall: 0, ready: [], stars: null, glows: {} };
 
 // The stretches are made ready at the size they are shown; decoding one while scrolling took up to a second.
 // The two the page opens on come first, the others one after another behind them, so a slow connection still opens quickly.
@@ -39,7 +39,7 @@ let sheetsReady = 0; // goes up when a stretch has arrived, so the background is
 async function readyRiver() {
 	const tall = Math.round(riverTall(wide, innerHeight) * Math.min(devicePixelRatio || 1, 1.5));
 	if (riverSheets.tall === tall) return;
-	riverSheets.tall = tall; riverSheets.ready = []; riverSheets.clouds ||= riverClouds();
+	riverSheets.tall = tall; riverSheets.ready = [];
 	const stretch = async (outline, i) => {
 		const sheet = await createImageBitmap(await loadPicture(`river-${i + 1}`), { resizeWidth: Math.round(tall * 2.4), resizeHeight: tall, resizeQuality: 'high' });
 		if (riverSheets.tall === tall) { riverSheets.ready[i] = riverWithoutSky(sheet, outline); sheetsReady++; draw(); } // else the window changed meanwhile: a newer call is at work
@@ -58,23 +58,43 @@ function riverWithoutSky(sheet, outline) {
 	ridge.forEach((height, i) => g.lineTo(i * 8 * unit, (height + 1) * unit - top));
 	g.lineTo(land.width, land.height); g.fill();
 	g.globalCompositeOperation = 'source-in'; g.drawImage(sheet, 0, -top);
+	// Deeper colours: the painting laid over itself. Then mist along the far bank, so the hills stand one behind the other.
+	const copy = newSheet(land.width, land.height); copy.getContext('2d').drawImage(land, 0, 0);
+	g.globalCompositeOperation = 'overlay'; g.globalAlpha = 0.6; g.drawImage(copy, 0, 0); g.globalAlpha = 1; copy.width = 0; // its memory is free at once
+	g.globalCompositeOperation = 'source-atop';
+	for (const [from, to, strong] of [[176, 236, 0.17], [216, 292, 0.24]]) {
+		const mist = g.createLinearGradient(0, from * unit - top, 0, to * unit - top);
+		mist.addColorStop(0, 'rgba(255,240,218,0)'); mist.addColorStop(0.55, `rgba(255,240,218,${strong})`); mist.addColorStop(1, 'rgba(255,240,218,0)');
+		g.fillStyle = mist; g.fillRect(0, from * unit - top, land.width, (to - from) * unit);
+	}
 	return land;
 }
 
-/** Long flat clouds that repeat sideways without a seam. */
-function riverClouds() {
-	const w = 256, h = 64, sheet = newSheet(w, h), g = sheet.getContext('2d'), image = g.createImageData(w, h);
-	const corner = (x, y, across) => chance((x % across) + y * 57 + across * 7);
-	const noise = (x, y, across, down) => {
-		const u = x / w * across, v = y / h * down, i = Math.floor(u), j = Math.floor(v), a = smooth(u - i), b = smooth(v - j);
-		return mix(mix(corner(i, j, across), corner(i + 1, j, across), a), mix(corner(i, j + 1, across), corner(i + 1, j + 1, across), a), b);
-	};
-	for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-		const thick = noise(x, y, 5, 6) * 0.5 + noise(x, y, 11, 14) * 0.32 + noise(x, y, 27, 30) * 0.18;
-		image.data.set([255, 255, 255, clamp((thick - 0.52) * 5) * Math.sin(y / h * Math.PI) * 255], (y * w + x) * 4);
-	}
-	g.putImageData(image, 0, 0);
-	return sheet;
+/** Clouds as a poster has them: round tops in the light, flat and shaded below. Each is three layers of the same heap, one lower than the other. */
+const CLOUDS = [ // where on a round of 1.7 windows, how large, how high over the hills (0: it rises from behind them)
+	{ at: 0.05, size: 1, over: 0 }, { at: 0.27, size: 0.42, over: 0.3 }, { at: 0.47, size: 0.8, over: 0 }, { at: 0.62, size: 0.32, over: 0.38 }, { at: 0.81, size: 1.1, over: 0 }
+];
+function riverCloud(g, x, base, size, seed, colours) {
+	g.save(); g.beginPath(); g.rect(x - size, base - size, size * 2, size); g.clip();
+	colours.forEach((colour, layer) => {
+		g.fillStyle = colour; g.beginPath();
+		for (let i = 0; i < 8; i++) {
+			const t = i / 7, heap = Math.sin(t * Math.PI) ** 0.8, round = size * (0.05 + 0.13 * heap * (0.65 + 0.7 * chance(seed + i))), cx = x + (t - 0.5) * size * 1.05 - layer * size * 0.022, cy = base - size * 0.17 * heap * (0.5 + chance(seed + i + 30)) + layer * size * 0.05;
+			g.moveTo(cx + round, cy); g.arc(cx, cy, round, 0, TAU);
+		}
+		g.fill();
+	});
+	g.restore();
+}
+function riverDrawClouds(g, w, h, left, ridge, high, low, hour) {
+	const light = 0.74 - 0.6 * clamp((hour - 3.9) / 1.6), lit = riverBlend(low, [255, 252, 244], light), round = Math.max(w * 1.7, h * 1.5), large = h * (w > h ? 0.6 : 0.4);
+	const colours = [lit, riverBlend(lit, high, 0.2), riverBlend(lit, high, 0.38)].map((colour) => riverInk(colour));
+	g.globalAlpha = 0.95 - 0.5 * clamp((hour - 4.6) / 1.4);
+	CLOUDS.forEach(({ at, size, over }, i) => {
+		const x = (((at * round - left * 0.08) % round) + round) % round - round * 0.2;
+		riverCloud(g, x, over ? Math.max(ridge - h * over * 0.5, h * (w > h ? 0.35 : 0.42)) : ridge + h * 0.07, large * size, /* the small ones stay under the headline */ i * 17 + 3, colours);
+	});
+	g.globalAlpha = 1;
 }
 
 /** The hour of the day at each part of the page; between them the river carries you on. */
@@ -95,7 +115,7 @@ function riverPaint(sky, land, w, h, at, whole) {
 	sky.fillStyle = air; sky.fillRect(0, 0, w, h);
 	riverStars(sky, w, h * 0.6, riverNight(hour));
 	riverSunAndMoon(sky, w, h, ridge, hour);
-	riverDrawClouds(sky, w, h, left, riverBlend(low, [255, 255, 255], 0.55), 0.5 - 0.36 * clamp(hour - 3.6));
+	riverDrawClouds(sky, w, h, left, ridge, high, low, hour);
 	land.clearRect(0, 0, w, h);
 	riverSheets.ready.forEach((stretch, i) => {
 		const x = Math.round(i * each - left), end = Math.round((i + 1) * each - left);
@@ -140,8 +160,8 @@ function riverGlitter(g, w, base, unit, hour, ms) {
 	g.fillStyle = '#fff6e2';
 	for (let i = 0; i < 30; i++) {
 		const near = (i + 0.5) / 30, wide = mix(9, 40, near) * unit * (0.5 + chance(i + 2)), shine = 0.5 + 0.5 * Math.sin(ms / (900 + 700 * chance(i + 7)) + i * 2.1);
-		g.globalAlpha = 0.5 * shine * clamp(dim * 1.6);
-		g.fillRect(x + (chance(i + 31) - 0.5) * mix(14, 90, near) * unit - wide / 2, base + mix(RIVER_SHORE + 3, RIVER_SAILS + 12, near) * unit, wide, Math.max(1, mix(0.5, 1.3, near) * unit));
+		g.globalAlpha = 0.8 * shine * clamp(dim * 1.6);
+		g.beginPath(); g.ellipse(x + (chance(i + 31) - 0.5) * mix(14, 90, near) * unit, base + mix(RIVER_SHORE + 3, RIVER_SAILS + 12, near) * unit, wide * 0.62, Math.max(0.8, mix(0.4, 1.2, near) * unit), 0, 0, TAU); g.fill();
 	}
 	g.globalAlpha = 1;
 }
@@ -160,16 +180,14 @@ function riverSunAndMoon(g, w, h, ridge, hour) {
 		g.restore();
 	}
 	riverGlow(g, x, y, h * 0.4, '255,246,226', isDay ? 0.75 : 0.4);
-	g.fillStyle = '#fff6e2'; g.beginPath(); g.arc(x, y, size, 0, TAU); g.fill();
+	g.fillStyle = '#fff6e2';
+	for (const [far, strong] of [[3.1, 0.1], [2, 0.18], [1.25, 1]]) { g.globalAlpha = strong; g.beginPath(); g.arc(x, y, size * far, 0, TAU); g.fill(); } // rings of light, as on a poster
+	g.globalAlpha = 1;
 }
 
-function riverDrawClouds(g, w, h, left, colour, alpha) {
-	const clouds = riverSheets.clouds, long = Math.max(w, h) * 1.15;
-	if (!clouds) return;
-	// Two rounds of clouds side by side on one sheet, so the window never shows a join.
-	const sheet = riverSheets.tinted ||= newSheet(clouds.width * 2, clouds.height), pen = sheet.getContext('2d'), start = left * 0.25 / long % 1 * clouds.width;
-	pen.globalCompositeOperation = 'source-over'; pen.clearRect(0, 0, sheet.width, sheet.height);
-	pen.drawImage(clouds, 0, 0); pen.drawImage(clouds, clouds.width, 0);
-	pen.globalCompositeOperation = 'source-in'; pen.fillStyle = riverInk(colour); pen.fillRect(0, 0, sheet.width, sheet.height);
-	g.globalAlpha = alpha; g.drawImage(sheet, start, 0, clouds.width * w / long, clouds.height, 0, h * 0.06, w, h * 0.46); g.globalAlpha = 1;
-}
+/** The grain of printed paper over the picture. */
+(() => {
+	const sheet = newSheet(160, 160), g = sheet.getContext('2d'), dots = g.createImageData(160, 160);
+	for (let i = 0; i < dots.data.length; i += 4) dots.data.set(Math.random() > 0.5 ? [255, 255, 255, 11 * Math.random()] : [16, 20, 50, 13 * Math.random()], i);
+	g.putImageData(dots, 0, 0); $('grain').style.backgroundImage = `url(${sheet.toDataURL()})`;
+})();

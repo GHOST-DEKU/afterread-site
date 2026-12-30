@@ -4,7 +4,7 @@ const RIVER_MOORED = { wide: [[0.2, 0.22], [0.47, 0], [0.69, 0.5]], narrow: [[0.
 const RIVER_SHARE = 1700; // one is under way at a time
 /** A link opens into its article under the field, folds into a paper boat, lands, and waits. `away` (0 to 1): they sail on. */
 function riverShares(g, s, unit, base, away) {
-	const boatW = s.narrow ? Math.min(s.w * 0.46, s.h * 0.26) : Math.min(s.w * 0.25, s.h * 0.4), ratio = stills.card0.height / stills.card0.width, room = riverRoomTop({ ...s, part: 1 }) + 78;
+	const boatW = s.narrow ? Math.min(s.w * 0.4, s.h * 0.23) : Math.min(s.w * 0.19, s.h * 0.3), ratio = stills.card0.height / stills.card0.width, room = riverRoomTop({ ...s, part: 1 }) + 78;
 	const free = base + RIVER_SAILS * unit - boatW * 0.55 - room; // the sky between the field and the nearest boat
 	const cardW = Math.min(s.w * (s.narrow ? 0.46 : 0.2), free * 0.95 / ratio), cardH = cardW * ratio, sky = { x: s.w * 0.5, y: room + cardH * 0.52 };
 	const spots = RIVER_MOORED[s.narrow ? 'narrow' : 'wide'], ours = CARDS.map((name, i) => ({ card: stills[name], spot: spots[i], i, u: guests.length && s.ms - i * RIVER_SHARE < 650 ? -1 : s.ms - i * RIVER_SHARE }));
@@ -20,6 +20,7 @@ function riverShares(g, s, unit, base, away) {
 		const x = mix(sky.x, s.w * across, way) + side * Math.sin(way * Math.PI) * size * 0.16 - (away + gone * 0.7) * s.w * (0.5 + across), y = mix(sky.y, water - size * 0.13, way ** 1.35) + bob + dip;
 		if (ride > 0) { // its picture in the water
 			g.save(); g.globalAlpha = 0.24 * clamp(ride / 500); g.translate(x, water + size * 0.06); g.scale(1, -0.4); riverPaper(g, card, cardW, size, 1); g.restore();
+			g.save(); g.globalAlpha = 0.3 * clamp(ride / 500); g.fillStyle = '#0b1c38'; g.beginPath(); g.ellipse(x, water + size * 0.03, size * 0.34, size * 0.03, 0, 0, TAU); g.fill(); g.restore();
 			riverSplash(g, x, water, size * 0.7, ride / 1800);
 		}
 		g.save(); g.globalAlpha = clamp(come * 2); g.translate(x, y - (1 - come) * cardH * 0.3); g.rotate(-0.03 * (1 - way) + Math.sin(way * TAU) * 0.13 * side + Math.sin(s.now / 1300 + i * 2) * 0.02 * way); g.scale(mix(0.5, 1, come), mix(0.5, 1, come));
@@ -29,16 +30,27 @@ function riverShares(g, s, unit, base, away) {
 /** The address that stands in the field while our own three play. */
 const linkShown = (ms) => { const i = Math.floor(ms / RIVER_SHARE); return !guests.length && i < LINKS.length && ms % RIVER_SHARE < 650 ? `https://…/${LINKS[i]}` : ''; };
 
+/** At night the boats come home, each with a lantern: the visitor's first, then ours. `come` (0 to 1): how far they are. */
+const RIVER_HOME = { wide: [[0.45, 0.5], [0.9, 0.2], [0.39, 0.95]], narrow: [[0.17, 0.1], [0.4, 0.62], [0.1, 0.9]] };
+function riverReturned(g, s, unit, base, come) {
+	const cards = [...guests.slice(-3).reverse().map(({ card }) => card), ...CARDS.map((name) => stills[name])].slice(0, 3), largest = s.narrow ? s.w * 0.27 : Math.min(s.w * 0.15, s.h * 0.24);
+	cards.map((card, i) => ({ card, i, spot: RIVER_HOME[s.narrow ? 'narrow' : 'wide'][i] })).sort((a, b) => b.spot[1] - a.spot[1]).forEach(({ card, i, spot: [across, far] }) => {
+		const size = Math.round(largest * mix(1, 0.5, far)), way = glide(clamp(come * 1.5 - i * 0.2)), x = s.w * (across - (1 - way) * 0.8), y = base + mix(RIVER_SAILS + 4, RIVER_SHORE + 7, far) * unit - size * 0.13 + Math.sin(s.now / 1100 + i * 2) * size * 0.012;
+		g.save(); g.translate(x, y + size * 0.2); g.scale(1, 0.3); riverGlow(g, 0, 0, size * 0.9, '255,190,95', 0.55); g.restore(); // its light on the water
+		g.save(); g.translate(x, y); g.rotate(Math.sin(s.now / 1300 + i * 2) * 0.025); riverNightPaper(g, card, size); riverLantern(g, size * 0.3, -size * 0.15, size * 0.075, s.now + i * 300); g.restore();
+	});
+}
+
 /** Three gulls, by day only. */
 function riverGulls(g, s) {
 	const highest = riverRoomTop(s);
-	g.strokeStyle = '#fffaf0'; g.lineCap = 'round'; g.lineJoin = 'round';
+	g.fillStyle = '#fffaf0';
 	for (let i = 0; i < 3; i++) {
 		const go = (s.ms / 52000 + 0.08 + i * 0.06 + chance(i) * 0.03) % 1, size = s.h * (0.013 + 0.007 * chance(i + 4)), flap = Math.sin(s.ms / 300 + i * 2) * size * 0.55;
 		const x = s.w * mix(-0.1, 1.1, go), y = highest + s.h * 0.04 * chance(i + 8) + Math.sin(s.ms / 1300 + i) * size;
-		g.lineWidth = size * 0.17; g.globalAlpha = Math.min(1, go * 10, (1 - go) * 10) * s.shown;
-		g.beginPath(); g.moveTo(x - size, y - flap); g.quadraticCurveTo(x - size * 0.4, y - size * 0.3, x, y + size * 0.12);
-		g.quadraticCurveTo(x + size * 0.4, y - size * 0.3, x + size, y - flap); g.stroke();
+		g.globalAlpha = Math.min(1, go * 10, (1 - go) * 10) * s.shown; // two tapered wings
+		g.beginPath(); g.moveTo(x - size * 1.15, y - flap); g.quadraticCurveTo(x - size * 0.45, y - size * 0.5, x, y + size * 0.1); g.quadraticCurveTo(x + size * 0.45, y - size * 0.5, x + size * 1.15, y - flap);
+		g.quadraticCurveTo(x + size * 0.42, y - size * 0.18, x, y + size * 0.3); g.quadraticCurveTo(x - size * 0.42, y - size * 0.18, x - size * 1.15, y - flap); g.fill();
 	}
 	g.globalAlpha = 1;
 }
@@ -106,6 +118,9 @@ function riverJourney(g, s) {
 	g.save(); g.translate(-sway.x * 20, 0); // what is on the water is nearer than the hills
 	if (day) riverGulls(g, { ...s, ms: now, part, shown: day });
 	if (night) riverSkyLanterns(g, { ...s, ms: now, part, shown: night, water: base + 312 * unit }, base + 165 * unit);
+	const shore = base + RIVER_SHORE * unit, weather = weatherAt(ms, part !== 2 ? 0 : from === 2 ? 1 - clamp(go * 2) : clamp(go * 2 - 1));
+	riverWeatherFar(g, s, weather, shore); hearRiver(s.now, hour, weather.rain);
+	if (part === 5) riverReturned(g, { ...s, now }, unit, base, from === 5 ? 1 : clamp(go * 2 - 1));
 	if (part === 2) { // the whale comes up once while the book opens, and again much later
 		const at = ms % 16000, up = (between(at, 1500, 1700) - between(at, 6400, 1900)) * (from === 2 ? 1 - clamp(go * 2.4) : 1), far = s.narrow ? 0.3 : 0.5;
 		riverWhale(g, s.w * (s.narrow ? 0.2 : 0.25), base + mix(RIVER_SAILS, RIVER_SHORE, far) * unit, s.narrow ? s.w * 0.24 : s.h * 0.29, up, now);
@@ -115,19 +130,23 @@ function riverJourney(g, s) {
 	const out = from === 3 ? Math.sin(go * Math.PI) : 0; // before the line comes back, the boat has been far away
 	const [x, size, far] = way[from].map((value, i) => mix(value, way[to][i], go)), scale = size * (1 - 0.8 * out), depth = mix(far, 0.95, out), w = mix(roomOf(from), roomOf(to), go) * scale;
 	if (part === 3 && kept.at === null && (ms > LINE_WAITS || calm.matches)) keepLine(0, false);
-	const now0 = s.now, kind = RIVER_SAILS_OF[part], changes = RIVER_SAILS_OF[from] !== RIVER_SAILS_OF[to], swing = changes ? go : kind === 'turning' ? riverTurn(part === 5 ? 1e5 : ms) : 0;
-	const filmMs = part === 5 ? 1e5 : kind === 'reading' ? now : ms, marked = part === 3 && lineFlight(now0).fly;
+	if (part === 4 && recall.at === null && ms > RECALL_WAITS + 4000 * recall.wrong.size && !calm.matches) answer(kept.line, false);
+	const now0 = s.now, filmed = part === 5 ? WHOLE : recalledFor(s.now), kind = RIVER_SAILS_OF[part], changes = RIVER_SAILS_OF[from] !== RIVER_SAILS_OF[to], swing = changes ? go : kind === 'turning' ? riverTurn(filmed) : 0;
+	const filmMs = kind === 'turning' ? filmed : kind === 'reading' ? now : ms, marked = part === 3 && lineFlight(now0).fly;
 	const boatX = s.w * x, middle = s.narrow ? clamp(boatX, w * 0.72, s.w - w * 0.72) : boatX, long = (s.w * 0.95 - middle + w / 2) * (1 - 0.8 * out);
 	const flag = (pen, place) => (marked ? riverStreamer(pen, place, now, marked, long, s.narrow ? 'narrow' : 'wide') : riverPennant(pen, place, now));
 	const boat = () => riverBoat(g, riverPaintSail(kind, filmMs, lamp, now0), { x: middle, y: base + mix(RIVER_SAILS, RIVER_SHORE + 6, depth) * unit, w, h: w * RIVER_SAIL.height / RIVER_SAIL.width, ms: now, gust, deep: 19 * unit * scale, turn: swing, flag, lamp });
 	boat();
 	if (part === 1 || (from === 1 && go < 1)) riverShares(g, { ...s, now, ms: part === 1 ? ms : 1e5 }, unit, base, from === 1 ? go : 0);
+	riverRain(g, { ...s, now }, weather.rain, shore);
 	g.restore();
 	riverNearBank(g, s, at, hour);
 	if (lamp) riverFireflies(g, { ...s, now }, lamp);
 	placeForm(part === 1 && go < (from === 1 ? 0.3 : 1), riverRoomTop({ ...s, part: 1 }) + 8, calm.matches ? '' : linkShown(ms));
-	const sailH = w * RIVER_SAIL.height / RIVER_SAIL.width;
-	placeLines(part === 3 && (from === 3 ? go < 0.2 : go > 0.9), middle - w / 2 - sway.x * 20, base + mix(RIVER_SAILS, RIVER_SHORE + 6, depth) * unit - sailH - w * 0.1425, w, sailH);
+	const sailH = w * RIVER_SAIL.height / RIVER_SAIL.width, sail = { x: middle - w / 2 - sway.x * 20, y: base + mix(RIVER_SAILS, RIVER_SHORE + 6, depth) * unit - sailH - w * 0.1425, w, h: sailH };
+	const isAt = (place) => part === place && (from === place ? go < 0.2 : go > 0.9), asks = isAt(4) && recall.at === null;
+	placeOver('leaves', isAt(2), sail, 0, 1); placeOver('lines', isAt(3), sail, 0.1, 0.8); placeOver('answers', asks, sail, 0.49, 0.4);
+	showHint(isAt(2) && !leafing.byVisitor && ms > 1500 ? 'Tap the page to turn it.' : asks ? 'How did it end?' : '');
 	return true;
 }
 
@@ -171,36 +190,44 @@ function riverFireflies(g, s, shown) {
 	}
 }
 
-/* ---------- Our own bank: reeds and flowers close by, soft because the eye rests on the boat ---------- */
-const BANK = { sheet: null, size: '', soft: 3 };
-function bankSheet(w, h) {
-	const size = [w, h].join();
-	if (BANK.size === size) return BANK.sheet;
-	const wide = Math.round(w * 1.5 / BANK.soft), high = Math.round(h * 0.2 / BANK.soft), sharp = newSheet(wide, high), g = sharp.getContext('2d');
-	g.fillStyle = g.strokeStyle = '#12241f'; g.lineCap = 'round';
-	g.fillRect(0, high * 0.86, wide, high);
-	const thick = clamp(w / 1200, 0.55, 1.2);
-	for (let i = 0; i < Math.round(wide / 4); i++) {
-		const x = chance(i + 3) * wide, tuft = 0.5 + 0.5 * Math.sin(x / wide * TAU * 3 + 1), tall = high * (0.12 + 0.56 * tuft * chance(i + 40)), lean = (chance(i + 80) - 0.4) * tall * 0.5;
-		for (const round of [-wide, 0, wide]) { // it repeats sideways without a seam
-			g.lineWidth = (1 + 1.8 * chance(i + 11)) * thick;
-			g.beginPath(); g.moveTo(x + round, high); g.quadraticCurveTo(x + round, high - tall * 0.6, x + round + lean, high * 0.9 - tall); g.stroke();
-			if (i % 13) continue;
-			g.fillStyle = ['#f7c65b', '#f3efe2', '#e7795c'][i / 13 % 3]; g.beginPath(); g.arc(x + round + lean, high * 0.9 - tall, (2 + 1.6 * chance(i + 7)) * thick, 0, TAU); g.fill();
-		}
+/* ---------- Our own bank: grasses, reeds and a few flowers frame the picture at both sides and leave the middle free ---------- */
+const BANK = { size: '', sides: [] };
+/** One side, painted once; the right one is another plant bed, mirrored. */
+function bankSide(w, h, seed) {
+	const sheet = newSheet(w * 1.5, h * 1.5), g = sheet.getContext('2d'), blade = (x, tall, lean, thick, colour) => {
+		g.fillStyle = colour; g.beginPath(); g.moveTo(x - thick, h); g.quadraticCurveTo(x - thick * 0.4, h - tall * 0.6, x + lean, h - tall); g.quadraticCurveTo(x + thick, h - tall * 0.55, x + thick, h); g.fill();
+	};
+	g.scale(1.5, 1.5);
+	const heightAt = (t) => (1 - t) ** 1.5; // tall in the corner, lower towards the middle
+	for (const [count, colour, share] of [[34, '#2c5a55', 0.95], [44, '#17383c', 0.82], [40, '#0b2029', 0.62]]) for (let i = 0; i < count; i++) {
+		const t = chance(seed + i * 3 + count), tall = h * share * (0.16 + 0.8 * heightAt(t)) * (0.55 + 0.45 * chance(seed + i + 70)); blade(t * w, tall, tall * (0.08 + 0.3 * chance(seed + i + 9)), h * (0.006 + 0.008 * chance(i + 4)), colour);
 	}
-	// Out of focus: many faint copies, each a little to one side.
-	const sheet = newSheet(wide, high), soft = sheet.getContext('2d'), copies = 24;
-	for (let i = 0; i < copies; i++) { soft.globalAlpha = 1 / (i + 1); const far = 2.4 * Math.sqrt((i + 0.5) / copies), turn = i * 2.4; soft.drawImage(sharp, Math.cos(turn) * far, Math.sin(turn) * far); }
-	return Object.assign(BANK, { sheet, size }).sheet;
+	for (let i = 0; i < 4; i++) { // bulrushes: a pale stem, the brown head, a thin tip
+		const x = w * (0.07 + 0.12 * i + 0.05 * chance(seed + i)), tall = h * (0.98 - 0.14 * i), lean = tall * 0.12;
+		g.strokeStyle = '#6f9a6c'; g.lineWidth = h * 0.009; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, h); g.quadraticCurveTo(x + lean * 0.2, h - tall * 0.6, x + lean, h - tall); g.stroke();
+		g.save(); g.translate(x + lean * 0.76, h - tall * 0.84); g.rotate(0.2); g.fillStyle = '#7a3f2c'; g.beginPath(); g.roundRect(-h * 0.014, -h * 0.065, h * 0.028, h * 0.13, h * 0.014); g.fill(); g.fillStyle = '#c47a48'; g.beginPath(); g.roundRect(h * 0.002, -h * 0.05, h * 0.006, h * 0.09, h * 0.003); g.fill(); g.restore();
+	}
+	for (let i = 0; i < 7; i++) { // poppies and daisies
+		const t = 0.12 + 0.8 * chance(seed + i * 7), x = t * w, tall = h * (0.2 + 0.42 * heightAt(t)) * (0.8 + 0.4 * chance(seed + i + 50)), size = h * (0.035 + 0.02 * chance(i + seed)), y = h - tall, isPoppy = i % 3 !== 1;
+		blade(x, tall, 0, h * 0.005, '#2c5a55');
+		for (let petal = 0; petal < (isPoppy ? 4 : 9); petal++) {
+			const turn = petal / (isPoppy ? 4 : 9) * TAU + i; g.save(); g.translate(x, y); g.scale(1, 0.72); g.rotate(turn); g.fillStyle = isPoppy ? (petal % 2 ? '#e4573f' : '#f2775a') : '#fff6e4';
+			g.beginPath(); g.ellipse(size * 0.55, 0, size * (isPoppy ? 0.62 : 0.5), size * (isPoppy ? 0.56 : 0.17), 0, 0, TAU); g.fill(); g.restore();
+		}
+		g.fillStyle = isPoppy ? '#3a1a2c' : AMBER; g.beginPath(); g.arc(x, y, size * 0.24, 0, TAU); g.fill();
+	}
+	return sheet;
 }
-/** It passes faster than the far bank, as things close by do, and it goes dark with the evening. */
+/** The two beds bend a little in the wind and go dark with the evening. */
 function riverNearBank(g, s, at, hour) {
-	const sheet = bankSheet(s.w, s.h), wide = sheet.width * BANK.soft, high = sheet.height * BANK.soft, x = -((at * s.w * 0.55 + sway.x * 46 + 60) % wide);
-	for (const left of [x, x + wide]) if (left < s.w) g.drawImage(sheet, left, s.h - high * (0.8 - 0.1 * clamp(hour / 2)), wide, high);
-	const dark = Math.max(0.72 * clamp(1 - at * 2), clamp((hour - 3.6) / 2) * 0.6); // also under the first line, which stands on this bank
+	const w = Math.round(Math.min(s.w * (s.narrow ? 0.36 : 0.27), s.h * 0.55)), h = Math.round(s.h * (s.narrow ? 0.17 : 0.25)), size = [w, h].join();
+	if (BANK.size !== size) Object.assign(BANK, { size, sides: [bankSide(w, h, 5), bankSide(w, h, 240)] });
+	const dark = Math.max(0.88 * clamp(1 - at * 2), clamp((hour - 3.6) / 2) * 0.6), shade = g.createLinearGradient(0, s.h * 0.86, 0, s.h); // also under the first line, which stands on this bank
+	BANK.sides.forEach((side, i) => {
+		const bend = (calm.matches ? 0 : Math.sin(s.now / 1500 + i * 2) * 0.03) + sway.x * (i ? 0.03 : -0.03), out = sway.x * 16;
+		g.save(); g.translate(i ? s.w + 6 : -6, s.h + 4); g.scale(i ? -1 : 1, 1); g.transform(1, 0, bend, 1, i ? out : -out, 0); g.drawImage(side, 0, -h, w, h); g.restore();
+	});
 	if (!dark) return;
-	const shade = g.createLinearGradient(0, s.h - high * 0.7, 0, s.h);
 	shade.addColorStop(0, 'rgba(10,14,34,0)'); shade.addColorStop(1, `rgba(10,14,34,${dark})`);
-	g.fillStyle = shade; g.fillRect(0, s.h - high * 0.7, s.w, high * 0.7);
+	g.fillStyle = shade; g.fillRect(0, s.h * 0.86, s.w, s.h * 0.14);
 }
