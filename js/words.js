@@ -54,10 +54,11 @@ function writeEnd() {
 		else if (kept) phrases.push(word.textContent);
 		before = kept && word !== passage.words.at(-1);
 	}
-	$('endTitle').textContent = phrases.length ? 'This is what you kept.' : 'You kept nothing.';
-	$('endText').textContent = phrases.length
+	const hasLine = typeof kept !== 'undefined' && kept.byVisitor; // visitor.js comes later
+	$('endTitle').textContent = phrases.length ? 'This is what you kept.' : hasLine ? 'You kept one line.' : 'You kept nothing.';
+	$('endText').textContent = phrases.length || hasLine
 		? 'Afterread keeps your lines, and brings them back.'
-		: 'Most reading ends like this. Go back up and tap a word.';
+		: 'Most reading ends like this. Go back up and tap a line.';
 	$('kept').hidden = !phrases.length;
 	$('kept').replaceChildren(...phrases.map((phrase, i) => {
 		const span = document.createElement('span');
@@ -66,6 +67,11 @@ function writeEnd() {
 		return span;
 	}));
 }
+/** The arrow goes on to the next part. */
+$('on').onclick = () => {
+	const places = [...passages.slice(1).map(({ section }) => section.offsetTop + high * 0.08), document.documentElement.scrollHeight];
+	scrollTo({ top: places.find((place) => place > scrollY + high * 0.2) ?? 0, behavior: calm.matches ? 'auto' : 'smooth' });
+};
 $('again').onclick = () => scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' });
 
 writeEnd();

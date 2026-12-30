@@ -19,7 +19,7 @@ const RIVER_HOURS = [
 
 const riverBlend = (a, b, t) => a.map((part, i) => mix(part, b[i], t));
 const riverInk = (colour, alpha = 1) => `rgba(${colour.map(Math.round)},${alpha})`;
-const riverTall = (w, h) => h * (w > h ? 0.74 : 0.6);
+const riverTall = (w, h) => h * (w > h ? 0.74 : 0.64);
 /** The camera comes closer and draws back: how much larger the land is at each part of the page. */
 const RIVER_NEAR = [[0, 1], [1.74, 1.08], [3.36, 1.24], [4.98, 1.06], [6.6, 1], [7.6, 1.1]];
 function riverNear(at) {
@@ -148,6 +148,17 @@ function riverGlitter(g, w, base, unit, hour, ms) {
 /** One sun for the whole day, set before the words turn light; then the moon comes up in its place. */
 function riverSunAndMoon(g, w, h, ridge, hour) {
 	const size = h * 0.03, isDay = riverLit(hour), { x, y } = riverLightAt(w, h, ridge, hour);
+	const gold = isDay ? Math.max(clamp(1 - Math.abs(hour - 0.3)), clamp(1 - Math.abs(hour - 3.6) / 1.3)) : 0; // at dawn and before sunset
+	if (gold) {
+		riverGlow(g, x, ridge, h * 0.95, '255,206,150', 0.5 * gold); // the air along the hills lights up
+		g.save(); g.translate(x, y);
+		for (let i = 0; i < 9; i++) { // soft beams
+			const beam = g.createLinearGradient(0, 0, 0, h * 0.9), broad = h * (0.03 + 0.05 * chance(i + 21));
+			beam.addColorStop(0, `rgba(255,240,205,${0.13 * gold})`); beam.addColorStop(1, 'rgba(255,240,205,0)');
+			g.save(); g.rotate(0.35 + i * 0.3 + 0.1 * chance(i)); g.fillStyle = beam; g.beginPath(); g.moveTo(-size * 0.4, 0); g.lineTo(size * 0.4, 0); g.lineTo(broad, h * 0.9); g.lineTo(-broad, h * 0.9); g.fill(); g.restore();
+		}
+		g.restore();
+	}
 	riverGlow(g, x, y, h * 0.4, '255,246,226', isDay ? 0.75 : 0.4);
 	g.fillStyle = '#fff6e2'; g.beginPath(); g.arc(x, y, size, 0, TAU); g.fill();
 }

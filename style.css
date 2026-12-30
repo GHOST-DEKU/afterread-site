@@ -3,7 +3,7 @@
 
 :root { --ground: #8fa3c4; --words: #1b2444; --light: #fff3dc; --mark: #f7c65b; --mark-ink: #2b1c08; --read: "Inknut Antiqua", serif; --ui: "Alegreya Sans", sans-serif; --weight: 400; --tight: -.045em; --tight-text: -.025em; }
 * { box-sizing: border-box; margin: 0; }
-html { background: var(--ground); }
+html { background: linear-gradient(#8fa3c4 20%, #f6cdb5 60%, #6f7f9c) fixed; }
 body { color: var(--words); font: 16px/1.5 var(--ui); overflow-x: clip; }
 a, button { color: inherit; font: inherit; }
 :focus-visible { outline: 3px solid var(--mark); outline-offset: 4px; border-radius: 6px; }
@@ -11,6 +11,8 @@ a, button { color: inherit; font: inherit; }
 /* Layers, back to front: the sky, the name (it rises behind the hills), the land, the boat, the loose letters, the readable words, the bar. */
 #sky, #ground, #scene { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 #sky { z-index: 0; } #ground { z-index: 2; } #scene { z-index: 3; }
+#ground, #scene { opacity: 0; transition: opacity 1s; }
+.has-land #ground, .has-boat #scene { opacity: 1; } /* they fade in once they have arrived */
 #loose { position: fixed; inset: 0; z-index: 4; width: 100%; height: 100%; pointer-events: none; }
 main { position: relative; z-index: 4; }
 
@@ -31,9 +33,12 @@ header .open, #end .open { font-family: var(--ui); }
 .passage h1, .passage p { pointer-events: auto; font: var(--weight) clamp(33px, 4.4vw, 88px)/1.34 var(--read); letter-spacing: var(--tight-text); font-kerning: none; font-variant-ligatures: none; text-align: center; text-wrap: balance; }
 /* The title: the name is as wide as the window allows and stands on the horizon (--ridge, set in script). */
 .passage h1 { position: absolute; left: 0; right: 0; bottom: calc(100% - var(--ridge, 50vh)); font-size: clamp(30px, 4.6vw, 96px); line-height: 1.1; letter-spacing: var(--tight-text); }
+@media (prefers-reduced-motion: no-preference) { .passage h1 .w:not(.name) { animation: arrive 1s .5s ease-out backwards; } .passage h1 + p { animation: arrive 1s 2.3s ease-out backwards; } }
+@keyframes arrive { from { opacity: 0; } }
 .w.name { display: block; width: max-content; margin: 0 auto; font-size: min(15.6vw, 38vh); line-height: 1.12; letter-spacing: var(--tight); }
 .passage h1 + p { position: absolute; left: 0; right: 0; bottom: max(1.7vh, 12px); font-size: clamp(16px, 1.55vw, 25px); line-height: 1.4; letter-spacing: 0; color: var(--light); }
 .passage:nth-of-type(5) p { color: var(--light); }
+@media (max-width: 520px) { .passage:nth-of-type(4) p { padding: 0 calc(50% - 4.3em); text-wrap: wrap; } } /* "Tap it." on a row of its own */
 /* river.js says when it is dusk. */
 .dusk header { color: var(--light); }
 .dusk header .open { background: var(--mark); color: var(--mark-ink); }
@@ -59,10 +64,29 @@ header .open, #end .open { font-family: var(--ui); }
 #kept span { display: inline-block; margin: 0 .22em .1em 0; padding: 0 .1em; border-radius: .1em; background: var(--mark); color: var(--mark-ink); line-height: 1.18; }
 .settled #kept span { animation: settle .9s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i) * 70ms); }
 @keyframes settle { from { transform: translate(var(--dx), -46vh) rotate(var(--turn)); } }
-#end p { max-width: 34em; font-size: 18px; }
+#end p { max-width: 34em; font-size: clamp(18px, 1.5vw, 23px); }
 #end .acts { display: flex; justify-content: center; flex-wrap: wrap; align-items: center; gap: 12px 22px; }
 #end .open { background: var(--mark); color: var(--mark-ink); min-height: 52px; padding: 0 28px; border-radius: 26px; font-size: 18px; }
 #again { min-height: 44px; border: 0; background: none; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+
+/* The way on. */
+#on { position: fixed; right: clamp(14px, 4vw, 56px); bottom: 14px; z-index: 5; width: 48px; height: 48px; padding: 11px; border: 0; border-radius: 24px; background: var(--light); color: var(--words); cursor: pointer; transition: opacity .4s, visibility .4s; }
+#on svg { display: block; width: 26px; height: 26px; }
+@media (prefers-reduced-motion: no-preference) { #on svg { animation: nod 2.6s ease-in-out infinite; } }
+@keyframes nod { 50% { translate: 0 4px; } }
+.settled #on { opacity: 0; visibility: hidden; }
+
+/* What the visitor does: a link pasted into the sky, a line tapped on the sail. visitor.js places both and says when they are there. */
+#paste, #lines { position: fixed; left: 0; top: 0; z-index: 4; visibility: hidden; opacity: 0; transition: opacity .35s, visibility .35s; }
+#paste.on, #lines.on { visibility: visible; opacity: 1; }
+#paste { left: 50%; width: min(440px, calc(100vw - 36px)); translate: -50%; display: flex; padding: 5px; border-radius: 30px; background: #fff; box-shadow: 4px 6px 0 var(--words); }
+#link { flex: 1; min-width: 0; height: 46px; padding: 0 8px 0 18px; border: 0; border-radius: 24px; outline: 0; background: none; color: var(--words); font: 500 18px var(--ui); }
+#link::placeholder { color: #56608a; opacity: 1; }
+#paste:focus-within { outline: 3px solid var(--mark); outline-offset: 3px; }
+#paste button { height: 46px; padding: 0 20px; border: 0; border-radius: 24px; background: var(--mark); color: var(--mark-ink); font: 700 17px var(--ui); cursor: pointer; }
+#paste span { position: absolute; left: 0; right: 0; top: calc(100% + 12px); text-align: center; font: 500 16px var(--ui); color: var(--words); }
+#lines { display: grid; }
+#lines button { border: 0; border-radius: 6px; background: none; cursor: pointer; }
 
 /* The easter egg note: the one pale, tilted thing in the night, so it is spotted at once and passed on. */
 #egg { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px 18px; position: absolute; left: clamp(18px, 4vw, 56px); bottom: 8vh; max-width: 430px; text-align: left; padding: 16px 20px 18px; border-radius: 6px; background: #fffaf0; color: #1b2444; rotate: -2deg; box-shadow: 0 0 60px rgba(255, 226, 174, .45), 0 10px 24px rgba(8, 12, 32, .45); }
@@ -87,4 +111,14 @@ header .open, #end .open { font-family: var(--ui); }
 	#end { gap: 18px; padding-bottom: 250px; }
 	#end > * { max-width: none; }
 	#egg { position: static; max-width: 460px; margin-top: 4px; }
+}
+/* A phone on its side: hardly any height. */
+@media (max-height: 520px) and (min-aspect-ratio: 1/1) {
+	.stage, #end { padding-top: 62px; }
+	.passage p { font-size: clamp(22px, 7vh, 33px); }
+	#end { gap: 8px; }
+	#end h2 { font-size: 30px; }
+	#kept { font-size: 24px; }
+	#paste { scale: .84; transform-origin: 50% 0; }
+	#egg { bottom: 10px; scale: .72; transform-origin: 0 100%; }
 }

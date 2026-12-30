@@ -73,11 +73,14 @@ function prepare() {
 
 // The name waits until the others have left, then glides to its place.
 let name = null;
-function placeName(top) {
+const opening = { from: null, long: 1700 };
+function placeName(top, now) {
+	if (opening.from === null && (sheetsReady || now > 3500)) opening.from = now; // the hills have to be there first, but nobody waits long for them
+	const up = calm.matches ? 1 : opening.from === null ? 0 : 1 - (1 - clamp((now - opening.from - 250) / opening.long)) ** 3; // it comes up from behind the hills
 	// `rise`: the hills grow as the camera comes closer, and the name stays on top of them.
 	const travel = clamp((scrollY / high - STILL - LEAVING * 0.88) / 0.46), way = calm.matches ? Number(travel > 0) : smooth(travel);
 	document.body.classList.toggle('travelling', way > 0);
-	const x = mix(name.x, name.toX, way), rise = riverTall(wide, innerHeight) * (riverNear(scrollY / high) - 1) * 0.62, y = mix(name.y + top - rise, name.toY, way), scale = mix(1, name.scale, way);
+	const x = mix(name.x - sway.x * 7, name.toX, way), rise = riverTall(wide, innerHeight) * (riverNear(flow.y / high) - 1) * 0.62, y = mix(name.y + top - rise + (1 - up) * name.height * 1.25, name.toY, way), scale = mix(1, name.scale, way);
 	$('name').style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
 	name.now = { x, y, width: name.width * scale, height: name.height * scale };
 }

@@ -20,7 +20,7 @@
 <link rel="stylesheet" href="style.css">
 <link rel="preload" as="image" href="pictures/river-1.webp">
 <link rel="preload" as="image" href="pictures/river-2.webp">
-<noscript><style>#name { display: none; } .passage h1, .passage h1 + p { position: static; color: inherit; } .stage { position: static; height: auto; } .passage + .passage { margin-top: 0; } #end { margin-top: 0; background: #1b2444; } #tell, #again { display: none; }</style></noscript>
+<noscript><style>#name { display: none; } .passage h1, .passage h1 + p { position: static; color: inherit; } .stage { position: static; height: auto; } .passage + .passage { margin-top: 0; } #end { margin-top: 0; background: #1b2444; } #tell, #again, #paste, #lines, #on { display: none; }</style></noscript>
 </head>
 <body>
 <canvas id="sky" aria-hidden="true"></canvas>
@@ -32,19 +32,23 @@
 <section class="passage"><div class="stage"><h1>Built with Afterread</h1><p>You will forget this page. Tap a word to keep it.</p></div></section>
 <section class="passage"><div class="stage"><p>Share or paste a link. Read it later.</p></div></section>
 <section class="passage"><div class="stage"><p>Read your books here too.</p></div></section>
-<section class="passage"><div class="stage"><p>Keep one line.</p></div></section>
+<section class="passage"><div class="stage"><p>Keep one line. Tap it.</p></div></section>
 <section class="passage"><div class="stage"><p>It comes back before you forget.</p></div></section>
 <section id="end" aria-live="polite"><h2 id="endTitle"></h2><div id="kept"></div><p id="endText"></p>
 <div class="acts"><a class="open" href="https://afterread.vercel.app">Open the app</a><button id="again">Read the page again</button></div><p>An e-reader and a read-later app. By invitation, for family and friends.</p>
 <div id="egg"><h3>There is an easter egg.</h3>
 <svg viewBox="0 0 60 76" aria-hidden="true"><clipPath id="shell"><path d="M30 2C45 2 58 27 58 46a28 28 0 0 1-56 0C2 27 15 2 30 2Z"/></clipPath><g clip-path="url(#shell)"><path fill="#f8a874" d="M0 0h60v76H0z"/><circle cx="39" cy="24" r="6" fill="#fff6e2"/><path fill="#7a78a6" d="M0 36q14-12 28-3t32-5v48H0z"/><path fill="#39437a" d="M0 45q16-8 32-1t28-3v35H0z"/><path fill="#62a6cb" d="M0 52h60v24H0z"/><path fill="none" stroke="#fff6e2" stroke-width="2" stroke-linecap="round" d="M12 58h12M33 62h14M20 67h13"/></g></svg><p>Something on this page is also hidden in the app. Found it? Tell the world, but don't say where.</p><button id="tell">Share your find</button><span role="status"></span></div></section>
 </main>
+<form id="paste" novalidate><input id="link" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="600" aria-label="Paste any link" placeholder="Paste any link"><button>Save</button><span role="status"></span></form>
+<button id="on" aria-label="Go on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<div id="lines" role="group" aria-label="Keep one line"></div>
 <div id="name" aria-hidden="true">Afterread<span>Afterread</span></div>
 
 <script src="js/tools.js"></script>
 <script src="js/words.js"></script>
 <script src="js/letters.js"></script>
 <script src="js/pictures.js"></script>
+<script src="js/visitor.js"></script>
 <script src="js/river.js"></script>
 <script src="js/boat.js"></script>
 <script src="js/journey.js"></script>
