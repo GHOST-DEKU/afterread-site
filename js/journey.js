@@ -1,13 +1,13 @@
 // What happens on the water in each part of the page, and how the boat gets from one to the next.
 /** Where the shared articles lie waiting: across the window, and how far out (0 at this bank, 1 at the other). */
-const RIVER_MOORED = { wide: [[0.17, 0.3], [0.42, 0.02], [0.6, 0.55]], narrow: [[0.27, 0.02], [0.64, 0.3], [0.2, 0.62]] };
+const RIVER_MOORED = { wide: [[0.2, 0.22], [0.47, 0], [0.69, 0.5]], narrow: [[0.27, 0.02], [0.64, 0.3], [0.2, 0.62]] };
 const RIVER_SHARE = 2700; // one is under way at a time
 /** A link you share or paste opens into its article up in the sky, folds into a paper boat, lands, and waits. `away` (0 to 1): they sail on. */
 function riverShares(g, s, unit, base, away) {
-	const boatW = s.narrow ? Math.min(s.w * 0.44, s.h * 0.26) : s.w * 0.2, ratio = stills.card0.height / stills.card0.width, room = riverRoomTop({ ...s, part: 1 });
+	const boatW = s.narrow ? Math.min(s.w * 0.46, s.h * 0.26) : Math.min(s.w * 0.25, s.h * 0.4), ratio = stills.card0.height / stills.card0.width, room = riverRoomTop({ ...s, part: 1 });
 	const free = base + RIVER_SAILS * unit - boatW * 0.55 - room; // the sky between the words and the nearest boat
-	const cardW = s.narrow ? Math.min(s.w * 0.5, free * 0.9 / ratio) : Math.min(s.w * 0.21, s.h * 0.33), cardH = cardW * ratio;
-	const sky = { x: s.w * (s.narrow ? 0.5 : 0.76), y: s.narrow ? room + cardH * 0.56 : Math.max(96, s.h * 0.12) + cardH / 2 };
+	const cardW = Math.min(s.w * (s.narrow ? 0.5 : 0.2), free * 0.92 / ratio), cardH = cardW * ratio;
+	const sky = { x: s.w * 0.5, y: room + cardH * 0.56 };
 	const all = RIVER_MOORED[s.narrow ? 'narrow' : 'wide'].map((spot, i) => ({ spot, i, u: s.ms - i * RIVER_SHARE })).filter(({ u }) => u > 0);
 	all.sort((a, b) => (a.u > 3000) === (b.u > 3000) ? b.spot[1] - a.spot[1] : a.u > 3000 ? -1 : 1); // the far ones first, the one in the air last
 	for (const { spot: [across, far], i, u } of all) {
@@ -26,11 +26,11 @@ function riverShares(g, s, unit, base, away) {
 
 /** Three gulls, by day only. */
 function riverGulls(g, s) {
-	const highest = s.narrow ? riverRoomTop(s) : s.h * 0.11;
+	const highest = riverRoomTop(s);
 	g.strokeStyle = '#fffaf0'; g.lineCap = 'round'; g.lineJoin = 'round';
 	for (let i = 0; i < 3; i++) {
 		const go = (s.ms / 52000 + 0.08 + i * 0.06 + chance(i) * 0.03) % 1, size = s.h * (0.013 + 0.007 * chance(i + 4)), flap = Math.sin(s.ms / 300 + i * 2) * size * 0.55;
-		const x = s.w * mix(s.narrow ? -0.1 : 0.5, 1.1, go), y = highest + s.h * 0.04 * chance(i + 8) + Math.sin(s.ms / 1300 + i) * size;
+		const x = s.w * mix(-0.1, 1.1, go), y = highest + s.h * 0.04 * chance(i + 8) + Math.sin(s.ms / 1300 + i) * size;
 		g.lineWidth = size * 0.17; g.globalAlpha = Math.min(1, go * 10, (1 - go) * 10) * s.shown;
 		g.beginPath(); g.moveTo(x - size, y - flap); g.quadraticCurveTo(x - size * 0.4, y - size * 0.3, x, y + size * 0.12);
 		g.quadraticCurveTo(x + size * 0.4, y - size * 0.3, x + size, y - flap); g.stroke();
@@ -43,25 +43,25 @@ function riverSkyLanterns(g, s, ridge) {
 	const count = 4 + Math.min(10, document.querySelectorAll('#kept span').length * 2), highest = riverRoomTop(s) + s.h * 0.03;
 	for (let i = 0; i < count; i++) {
 		const go = (s.ms / (44000 + 9000 * chance(i)) + chance(i * 3 + 1)) % 1, size = s.h * mix(0.007, 0.017, chance(i + 20) ** 2);
-		const x = s.w * mix(s.narrow ? 0.03 : 0.51, 0.98, chance(i * 5 + 2)) + Math.sin(s.ms / 2300 + i) * size * 2, y = mix(ridge + s.h * 0.12, highest, go);
+		const x = s.w * mix(0.03, 0.98, chance(i * 5 + 2)) + Math.sin(s.ms / 2300 + i) * size * 2, y = mix(ridge + s.h * 0.12, highest, go);
 		g.save(); g.globalAlpha = s.shown * Math.min(1, go * 6, (1 - go) * 6);
 		riverLantern(g, x, y, size, s.ms + i * 300); g.restore();
 	}
 }
 
-/** Where the free room for the boat starts: on a tall screen, under the words. */
+/** Where the free room for the boat starts: at the hills under the title, later under the words. */
 function riverRoomTop(s) {
-	if (!s.narrow) return Math.max(84, s.h * 0.095);
+	if (s.part === 0) return riverHorizon(s.w, s.h) + s.h * 0.012;
 	const last = passages[s.part]?.letters.at(-1);
-	if (last) return Math.max(s.top, last.y + last.size * 1.1);
-	const end = document.getElementById('end');
-	return Math.max(s.top, end.lastElementChild.getBoundingClientRect().bottom - end.getBoundingClientRect().bottom + s.h + 14); // as it stands when the page is at its end
+	if (last) return last.y + last.size * 1.05;
+	const end = $('end'), lowest = s.narrow ? end.lastElementChild : end.lastElementChild.previousElementSibling; // on a wide screen the note stands beside the boat
+	return lowest.getBoundingClientRect().bottom - end.getBoundingClientRect().bottom + s.h + 14; // as it stands when the page is at its end
 }
 
 /* One boat for the whole journey. Where it is in each part: across the window, how large, and how far out. */
 const RIVER_WAY = {
-	wide: [[0.75, 1, 0], [0.88, 0.4, 0.75], [0.75, 1, 0], [0.75, 1, 0], [0.75, 1, 0], [0.75, 1, 0]],
-	narrow: [[0.5, 1, 0], [0.82, 0.4, 0.75], [0.66, 0.7, 0], [0.5, 1, 0], [0.5, 1, 0], [0.68, 1, 0]] // at the end, beside the share button
+	wide: [[0.5, 1.22, 0], [0.88, 0.34, 0.75], [0.6, 1, 0], [0.24, 0.86, 0], [0.5, 1, 0], [0.66, 1, 0]],
+	narrow: [[0.5, 1.12, 0], [0.84, 0.32, 0.8], [0.64, 0.8, 0], [0.36, 0.7, 0], [0.5, 1, 0], [0.68, 1, 0]]
 };
 const RIVER_SAILS_OF = ['reading', 'reading', 'book', 'marking', 'turning', 'turning'], riverClock = { part: 0, from: null };
 const RIVER_STILL = [0, 9000, 4200, 6000, 9000, 9000]; // the moment shown when less movement is asked for
@@ -80,16 +80,26 @@ function riverWhere(s) {
 	return { from, go, part, ms: calm.matches ? RIVER_STILL[part] : riverClock.from === null ? 0 : s.now - riverClock.from };
 }
 
+/** The painted water moves: rows of it slide a little sideways, slower and less at the far bank. */
+function riverMoves(g, w, base, unit, now) {
+	const density = groundCanvas.width / w, rows = 34, from = RIVER_SHORE + 2, each = (344 - from) / rows * unit;
+	for (let i = 0; i < rows; i++) {
+		const near = i / rows, y = base + from * unit + i * each, slip = (Math.sin(now / 1100 + i * 0.42) + 0.5 * Math.sin(now / 1700 - i * 0.7)) * mix(0.4, 1.3, near) * unit * Math.min(1, near * 5) * Math.min(1, (1 - near) * 5);
+		g.drawImage(groundCanvas, 0, y * density, groundCanvas.width, each * density, slip - 5, y, w + 10, each + 0.6);
+	}
+}
+
 function riverJourney(g, s) {
-	const tall = riverTall(s.w, s.h), unit = tall / RIVER_HIGH, base = s.h - tall, gust = calm.matches ? 0 : riverFeelWind(), now = calm.matches ? 0 : s.now;
+	const at = scrollY / high, tall = riverTall(s.w, s.h) * riverNear(at), unit = tall / RIVER_HIGH, base = s.h - tall, gust = calm.matches ? 0 : riverFeelWind(), now = calm.matches ? 0 : s.now;
 	const { from, go, part, ms } = riverWhere(s), to = Math.min(5, from + 1), whole = (document.documentElement.scrollHeight - innerHeight) / high, hour = riverHour(scrollY / high, whole);
 	const day = clamp(4.4 - hour), night = clamp((hour - 5.3) / 0.7), lamp = clamp((hour - 4.6) / 1.2);
+	if (!calm.matches) riverMoves(g, s.w, base, unit, now);
 	riverGlitter(g, s.w, base, unit, hour, now);
 	if (day) riverGulls(g, { ...s, ms: now, part, shown: day });
 	if (night) riverSkyLanterns(g, { ...s, ms: now, part, shown: night }, base + 165 * unit);
 	if (part === 2) { // the whale comes up once while the book opens, and again much later
 		const at = ms % 16000, up = (between(at, 1500, 1700) - between(at, 6400, 1900)) * (from === 2 ? 1 - clamp(go * 2.4) : 1), far = s.narrow ? 0.3 : 0.5;
-		riverWhale(g, s.w * (s.narrow ? 0.2 : 0.3), base + mix(RIVER_SAILS, RIVER_SHORE, far) * unit, s.narrow ? s.w * 0.24 : s.h * 0.29, up, now);
+		riverWhale(g, s.w * (s.narrow ? 0.2 : 0.25), base + mix(RIVER_SAILS, RIVER_SHORE, far) * unit, s.narrow ? s.w * 0.24 : s.h * 0.29, up, now);
 	}
 	// our boat
 	const way = RIVER_WAY[s.narrow ? 'narrow' : 'wide'], water = base + RIVER_SAILS * unit, roomOf = (i) => Math.min(s.w * (s.narrow ? 0.7 : 0.31), Math.max(100, (water - riverRoomTop({ ...s, part: i })) / 1.61));
@@ -97,9 +107,45 @@ function riverJourney(g, s) {
 	const [x, size, far] = way[from].map((value, i) => mix(value, way[to][i], go)), scale = size * (1 - 0.8 * out), depth = mix(far, 0.95, out), w = mix(roomOf(from), roomOf(to), go) * scale;
 	const kind = RIVER_SAILS_OF[part], changes = RIVER_SAILS_OF[from] !== RIVER_SAILS_OF[to], swing = changes ? go : kind === 'turning' ? riverTurn(part === 5 ? 1e5 : ms) : 0;
 	const filmMs = part === 5 ? 1e5 : kind === 'reading' ? now : ms, marked = part === 3 && riverMarking(ms).fly;
-	const flag = (pen, place) => (marked ? riverLineFlag(pen, place, now, marked) : riverPennant(pen, place, now));
-	const boat = () => riverBoat(g, riverPaintSail(kind, filmMs, lamp), { x: s.narrow ? Math.min(s.w * x, s.w - w * 0.72) : s.w * x, y: base + mix(RIVER_SAILS, RIVER_SHORE + 6, depth) * unit, w, h: w * RIVER_SAIL.height / RIVER_SAIL.width, ms: now, gust, deep: 19 * unit * scale, turn: swing, flag, lamp });
+	const boatX = s.w * x, middle = s.narrow ? clamp(boatX, w * 0.72, s.w - w * 0.72) : boatX, long = (s.w * 0.95 - middle + w / 2) * (1 - 0.8 * out);
+	const flag = (pen, place) => (marked ? riverStreamer(pen, place, now, marked, long, s.narrow ? 'narrow' : 'wide') : riverPennant(pen, place, now));
+	const boat = () => riverBoat(g, riverPaintSail(kind, filmMs, lamp), { x: middle, y: base + mix(RIVER_SAILS, RIVER_SHORE + 6, depth) * unit, w, h: w * RIVER_SAIL.height / RIVER_SAIL.width, ms: now, gust, deep: 19 * unit * scale, turn: swing, flag, lamp });
 	boat();
 	if (part === 1 || (from === 1 && go < 1)) riverShares(g, { ...s, now, ms: part === 1 ? ms : 1e5 }, unit, base, from === 1 ? go : 0);
+	riverNearBank(g, s, at, hour);
 	return true;
+}
+
+/* ---------- Our own bank: reeds and flowers close by, soft because the eye rests on the boat ---------- */
+const BANK = { sheet: null, size: '', soft: 3 };
+function bankSheet(w, h) {
+	const size = [w, h].join();
+	if (BANK.size === size) return BANK.sheet;
+	const wide = Math.round(w * 1.5 / BANK.soft), high = Math.round(h * 0.2 / BANK.soft), sharp = newSheet(wide, high), g = sharp.getContext('2d');
+	g.fillStyle = g.strokeStyle = '#12241f'; g.lineCap = 'round';
+	g.fillRect(0, high * 0.86, wide, high);
+	const thick = clamp(w / 1200, 0.55, 1.2);
+	for (let i = 0; i < Math.round(wide / 4); i++) {
+		const x = chance(i + 3) * wide, tuft = 0.5 + 0.5 * Math.sin(x / wide * TAU * 3 + 1), tall = high * (0.12 + 0.56 * tuft * chance(i + 40)), lean = (chance(i + 80) - 0.4) * tall * 0.5;
+		for (const round of [-wide, 0, wide]) { // it repeats sideways without a seam
+			g.lineWidth = (1 + 1.8 * chance(i + 11)) * thick;
+			g.beginPath(); g.moveTo(x + round, high); g.quadraticCurveTo(x + round, high - tall * 0.6, x + round + lean, high * 0.9 - tall); g.stroke();
+			if (i % 13) continue;
+			g.fillStyle = ['#f7c65b', '#f3efe2', '#e7795c'][i / 13 % 3]; g.beginPath(); g.arc(x + round + lean, high * 0.9 - tall, (2 + 1.6 * chance(i + 7)) * thick, 0, TAU); g.fill();
+		}
+	}
+	// Out of focus: many faint copies, each a little to one side.
+	const sheet = newSheet(wide, high), soft = sheet.getContext('2d'), copies = 24;
+	for (let i = 0; i < copies; i++) { soft.globalAlpha = 1 / (i + 1); const far = 2.4 * Math.sqrt((i + 0.5) / copies), turn = i * 2.4; soft.drawImage(sharp, Math.cos(turn) * far, Math.sin(turn) * far); }
+	return Object.assign(BANK, { sheet, size }).sheet;
+}
+/** It passes faster than the far bank, as things close by do, and it goes dark with the evening. */
+function riverNearBank(g, s, at, hour) {
+	const sheet = bankSheet(s.w, s.h), wide = sheet.width * BANK.soft, high = sheet.height * BANK.soft, x = -(at * s.w * 0.55 % wide);
+	for (const left of [x, x + wide]) if (left < s.w) g.drawImage(sheet, left, s.h - high * (0.8 - 0.1 * clamp(hour / 2)), wide, high);
+	const dark = Math.max(0.72 * clamp(1 - at * 2), clamp((hour - 3.6) / 2) * 0.6); // also under the first line, which stands on this bank
+	if (!dark) return;
+	const shade = g.createLinearGradient(0, s.h - high * 0.7, 0, s.h);
+	shade.addColorStop(0, 'rgba(10,14,34,0)'); shade.addColorStop(1, `rgba(10,14,34,${dark})`);
+	g.fillStyle = shade; g.fillRect(0, s.h - high * 0.7, s.w, high * 0.7);
 }

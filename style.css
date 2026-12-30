@@ -8,12 +8,13 @@ body { color: var(--words); font: 16px/1.5 var(--ui); overflow-x: clip; }
 a, button { color: inherit; font: inherit; }
 :focus-visible { outline: 3px solid var(--mark); outline-offset: 4px; border-radius: 6px; }
 
-/* Layers, back to front: the river, the boat, the loose letters, the readable words, the bar. */
-#ground, #scene { position: fixed; inset: 0; z-index: 0; width: 100%; height: 100%; pointer-events: none; }
-#loose { position: fixed; inset: 0; z-index: 1; width: 100%; height: 100%; pointer-events: none; }
-main { position: relative; z-index: 2; }
+/* Layers, back to front: the sky, the name (it rises behind the hills), the land, the boat, the loose letters, the readable words, the bar. */
+#sky, #ground, #scene { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#sky { z-index: 0; } #ground { z-index: 2; } #scene { z-index: 3; }
+#loose { position: fixed; inset: 0; z-index: 4; width: 100%; height: 100%; pointer-events: none; }
+main { position: relative; z-index: 4; }
 
-header { position: fixed; inset: 0 0 auto; z-index: 3; display: flex; align-items: center; gap: 10px; padding: 16px clamp(18px, 4vw, 56px); transition: color .3s; }
+header { position: fixed; inset: 0 0 auto; z-index: 5; display: flex; align-items: center; gap: 10px; padding: 16px clamp(18px, 4vw, 56px); transition: color .3s; }
 header .icon { flex: none; width: 44px; height: 44px; }
 header b { font: var(--weight) 21px/1 var(--read); margin-right: auto; visibility: hidden; }
 header .open, #end .open { font-family: var(--ui); }
@@ -27,19 +28,21 @@ header .open, #end .open { font-family: var(--ui); }
 .stage { position: sticky; top: 0; height: 100vh; height: 100svh; display: flex; flex-direction: column; padding: clamp(96px, 13vh, 150px) clamp(18px, 4vw, 56px) 96px; opacity: var(--here, 1); }
 /* The highlighted name: it stands in the first sentence, outlasts every other word, and ends up beside the icon. */
 .passage + .passage { margin-top: -62vh; }
-.passage h1, .passage p { pointer-events: auto; font: var(--weight) clamp(33px, 4.7vw, 92px)/1.34 var(--read); letter-spacing: var(--tight-text); font-kerning: none; font-variant-ligatures: none; }
-.passage h1 { max-width: 50vw; font-size: clamp(48px, 6.4vw, 124px); letter-spacing: var(--tight); }
-.passage p { max-width: 56vw; text-wrap: balance; }
-.passage h1 + p { max-width: 50vw; margin-top: .3em; font-size: clamp(18px, 1.75vw, 27px); line-height: 1.4; letter-spacing: 0; }
+.passage h1, .passage p { pointer-events: auto; font: var(--weight) clamp(33px, 4.4vw, 88px)/1.34 var(--read); letter-spacing: var(--tight-text); font-kerning: none; font-variant-ligatures: none; text-align: center; text-wrap: balance; }
+/* The title: the name is as wide as the window allows and stands on the horizon (--ridge, set in script). */
+.passage h1 { position: absolute; left: 0; right: 0; bottom: calc(100% - var(--ridge, 50vh)); font-size: clamp(30px, 4.6vw, 96px); line-height: 1.1; letter-spacing: var(--tight-text); }
+.w.name { display: block; width: max-content; margin: 0 auto; font-size: min(15.6vw, 38vh); line-height: 1.12; letter-spacing: var(--tight); }
+.passage h1 + p { position: absolute; left: 0; right: 0; bottom: max(1.7vh, 12px); font-size: clamp(16px, 1.55vw, 25px); line-height: 1.4; letter-spacing: 0; color: var(--light); }
 .passage:nth-of-type(5) p { color: var(--light); }
 /* river.js says when it is dusk. */
 .dusk header { color: var(--light); }
 .dusk header .open { background: var(--mark); color: var(--mark-ink); }
 .w.name { color: transparent; background: none; cursor: default; text-decoration: none !important; }
-#name { position: fixed; left: 0; top: 0; z-index: 3; transform-origin: 0 0; font-family: var(--read); font-weight: var(--weight); letter-spacing: var(--tight); line-height: 1; font-kerning: none; font-variant-ligatures: none; white-space: nowrap; color: var(--words); pointer-events: none; will-change: transform; }
+#name { position: fixed; left: 0; top: 0; z-index: 1; transform-origin: 0 0; font-family: var(--read); font-weight: var(--weight); letter-spacing: var(--tight); line-height: 1; font-kerning: none; font-variant-ligatures: none; white-space: nowrap; color: var(--words); pointer-events: none; will-change: transform; }
+.travelling #name { z-index: 6; } /* on its way to the bar, in front of everything */
 /* A marker is drawn across it while you watch, a moment after the page has opened. The dark letters come with the ink. */
 #name span { position: absolute; inset: 0; color: var(--mark-ink); clip-path: polygon(-6% -30%, -6% -30%, -11% 130%, -11% 130%); }
-#name span::before { content: ""; position: absolute; z-index: -1; inset: -.01em -.09em -.09em; border-radius: .05em .13em .09em .16em; rotate: -.5deg; background: var(--mark); }
+#name span::before { content: ""; position: absolute; z-index: -1; inset: .24em -.09em -.07em; border-radius: .05em .16em .07em .13em / .09em .2em .1em .16em; rotate: -.5deg; background: var(--mark); }
 .marked #name span { clip-path: polygon(-6% -30%, 112% -30%, 107% 130%, -11% 130%); transition: clip-path 1.05s cubic-bezier(.55, .06, .25, 1); }
 @media (prefers-reduced-motion: reduce) { .marked #name span { transition: none; } }
 
@@ -49,20 +52,20 @@ header .open, #end .open { font-family: var(--ui); }
 .w.kept { color: var(--mark-ink); background-size: 100% 66%; }
 .w.gone:not(.kept) { color: transparent; text-decoration: none; cursor: default; }
 
-#end { position: relative; min-height: 100vh; min-height: 100svh; margin-top: -30vh; display: flex; flex-direction: column; align-items: flex-start; gap: 18px; padding: clamp(96px, 13vh, 150px) clamp(18px, 4vw, 56px) 190px; color: var(--light); }
-#end > * { max-width: 46vw; }
-#end h2 { font: var(--weight) clamp(30px, 4vw, 54px)/1.15 var(--read); letter-spacing: -.015em; }
-#kept { max-width: 17em; font: var(--weight) clamp(34px, 6.4vw, 92px)/1.6 var(--read); letter-spacing: -.02em; }
+#end { position: relative; min-height: 100vh; min-height: 100svh; margin-top: -30vh; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 16px; padding: clamp(96px, 13vh, 150px) clamp(18px, 4vw, 56px) 190px; color: var(--light); }
+#end > * { max-width: 62vw; }
+#end h2 { font: var(--weight) clamp(32px, 5vw, 92px)/1.2 var(--read); letter-spacing: -.015em; }
+#kept { max-width: 17em; font: var(--weight) clamp(28px, 3.6vw, 60px)/1.6 var(--read); letter-spacing: -.02em; }
 #kept span { display: inline-block; margin: 0 .22em .1em 0; padding: 0 .1em; border-radius: .1em; background: var(--mark); color: var(--mark-ink); line-height: 1.18; }
 .settled #kept span { animation: settle .9s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i) * 70ms); }
 @keyframes settle { from { transform: translate(var(--dx), -46vh) rotate(var(--turn)); } }
 #end p { max-width: 34em; font-size: 18px; }
-#end .acts { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; }
+#end .acts { display: flex; justify-content: center; flex-wrap: wrap; align-items: center; gap: 12px 22px; }
 #end .open { background: var(--mark); color: var(--mark-ink); min-height: 52px; padding: 0 28px; border-radius: 26px; font-size: 18px; }
 #again { min-height: 44px; border: 0; background: none; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
 
 /* The easter egg note: the one pale, tilted thing in the night, so it is spotted at once and passed on. */
-#egg { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px 18px; max-width: 460px; margin-top: 4px; padding: 16px 20px 18px; border-radius: 6px; background: #fffaf0; color: #1b2444; rotate: -2deg; box-shadow: 0 0 60px rgba(255, 226, 174, .45), 0 10px 24px rgba(8, 12, 32, .45); }
+#egg { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px 18px; position: absolute; left: clamp(18px, 4vw, 56px); bottom: 8vh; max-width: 430px; text-align: left; padding: 16px 20px 18px; border-radius: 6px; background: #fffaf0; color: #1b2444; rotate: -2deg; box-shadow: 0 0 60px rgba(255, 226, 174, .45), 0 10px 24px rgba(8, 12, 32, .45); }
 #egg h3, #egg p { margin: 0; }
 #egg h3 { grid-column: 1 / 3; font: var(--weight) clamp(22px, 1.8vw, 28px)/1.4 var(--read); }
 #egg p { grid-column: 1; font-size: 17px; line-height: 1.4; }
@@ -76,9 +79,12 @@ header .open, #end .open { font-family: var(--ui); }
 
 @media (max-width: 374px) { header #count { display: none; } } /* no room beside the name; the end shows what was kept */
 
-/* A tall screen: the words above, the boat below; at the end the words leave room for it. */
+/* A tall screen: everything in one column, and room for the boat under the note. */
 @media (max-aspect-ratio: 1/1) {
-	.passage h1, .passage p, .passage h1 + p, #end > * { max-width: none; }
-	#end { gap: 20px; padding-bottom: 250px; }
-	#egg { max-width: 460px; }
+	.w.name { font-size: 17.6vw; }
+	.passage h1 { font-size: 9vw; }
+	.passage h1 + p { padding: 0 18vw; }
+	#end { gap: 18px; padding-bottom: 250px; }
+	#end > * { max-width: none; }
+	#egg { position: static; max-width: 460px; margin-top: 4px; }
 }

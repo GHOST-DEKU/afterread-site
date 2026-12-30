@@ -20,9 +20,10 @@
 <link rel="stylesheet" href="style.css">
 <link rel="preload" as="image" href="pictures/river-1.webp">
 <link rel="preload" as="image" href="pictures/river-2.webp">
-<noscript><style>#name { display: none; } .stage { position: static; height: auto; } .passage + .passage { margin-top: 0; } #end { margin-top: 0; background: #1b2444; } #tell, #again { display: none; }</style></noscript>
+<noscript><style>#name { display: none; } .passage h1, .passage h1 + p { position: static; color: inherit; } .stage { position: static; height: auto; } .passage + .passage { margin-top: 0; } #end { margin-top: 0; background: #1b2444; } #tell, #again { display: none; }</style></noscript>
 </head>
 <body>
+<canvas id="sky" aria-hidden="true"></canvas>
 <canvas id="ground" aria-hidden="true"></canvas>
 <canvas id="scene" aria-hidden="true"></canvas>
 <canvas id="loose" aria-hidden="true"></canvas>

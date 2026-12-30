@@ -20,6 +20,16 @@ const RIVER_HOURS = [
 const riverBlend = (a, b, t) => a.map((part, i) => mix(part, b[i], t));
 const riverInk = (colour, alpha = 1) => `rgba(${colour.map(Math.round)},${alpha})`;
 const riverTall = (w, h) => h * (w > h ? 0.74 : 0.6);
+/** The camera comes closer and draws back: how much larger the land is at each part of the page. */
+const RIVER_NEAR = [[0, 1], [1.74, 1.08], [3.36, 1.24], [4.98, 1.06], [6.6, 1], [7.6, 1.1]];
+function riverNear(at) {
+	const next = RIVER_NEAR.findIndex(([place]) => place >= at);
+	if (next < 1) return next ? RIVER_NEAR.at(-1)[1] : 1;
+	const [from, before] = RIVER_NEAR[next - 1], [to, after] = RIVER_NEAR[next];
+	return mix(before, after, smooth((at - from) / (to - from)));
+}
+/** Where the title stands: just behind the tops of the first hills. */
+const riverHorizon = (w, h) => h - riverTall(w, h) * (1 - (w > h ? 158 : 148) / RIVER_HIGH);
 const riverNight = (hour) => clamp(1 - Math.abs(hour - 6));
 const riverSheets = { tall: 0, ready: [], clouds: null, tinted: null, stars: null, glows: {} };
 
@@ -76,19 +86,20 @@ function riverHour(at, whole) {
 const riverSky = (hour) => RIVER_HOURS[Math.floor(hour)].map((colour, i) => riverBlend(colour, RIVER_HOURS[Math.floor(hour) + 1][i], smooth(hour % 1)));
 
 /* ---------- Behind the words ---------- */
-function river(g, w, h, at, whole) {
-	const tall = riverTall(w, h), unit = tall / RIVER_HIGH, each = Math.round(tall * 2.4), hour = riverHour(at, whole);
+function riverPaint(sky, land, w, h, at, whole) {
+	const tall = riverTall(w, h) * riverNear(at), unit = tall / RIVER_HIGH, each = tall * 2.4, hour = riverHour(at, whole);
 	const left = clamp((hour + 0.5) * each - w / 2, 0, RIVER_RIDGES.length * each - w), [high, low] = riverSky(hour), ridge = h - tall + 165 * unit;
 	document.body.classList.toggle('dusk', hour > 3.9);
-	const air = g.createLinearGradient(0, (h - tall) * 0.6, 0, h - tall + 215 * unit);
+	const air = sky.createLinearGradient(0, (h - tall) * 0.6, 0, h - tall + 215 * unit);
 	for (let i = 0; i <= 8; i++) air.addColorStop(i / 8, riverInk(riverBlend(high, low, smooth(i / 8))));
-	g.fillStyle = air; g.fillRect(0, 0, w, h);
-	riverStars(g, w, ridge, riverNight(hour));
-	riverSunAndMoon(g, w, h, ridge, hour);
-	riverDrawClouds(g, w, h, left, riverBlend(low, [255, 255, 255], 0.55), 0.5 - 0.36 * clamp(hour - 3.6));
-	riverSheets.ready.forEach((land, i) => {
-		const x = Math.round(i * each - left);
-		if (x < w && x + each > 0) g.drawImage(land, x, h - tall + RIVER_TOP * unit, each + 1, tall - RIVER_TOP * unit);
+	sky.fillStyle = air; sky.fillRect(0, 0, w, h);
+	riverStars(sky, w, h * 0.6, riverNight(hour));
+	riverSunAndMoon(sky, w, h, ridge, hour);
+	riverDrawClouds(sky, w, h, left, riverBlend(low, [255, 255, 255], 0.55), 0.5 - 0.36 * clamp(hour - 3.6));
+	land.clearRect(0, 0, w, h);
+	riverSheets.ready.forEach((stretch, i) => {
+		const x = Math.round(i * each - left), end = Math.round((i + 1) * each - left);
+		if (x < w && end > 0) land.drawImage(stretch, x, h - tall + RIVER_TOP * unit, end - x + 1, tall - RIVER_TOP * unit);
 	});
 }
 
@@ -121,7 +132,7 @@ function riverGlow(g, x, y, far, colour, alpha) {
 const riverLit = (hour) => hour < 4.85; // by the sun, later by the moon
 function riverLightAt(w, h, ridge, hour) {
 	const narrow = w < h, rise = riverLit(hour) ? Math.sin(Math.PI * clamp((hour + 0.5) / 5.35)) ** 2 : 0.62 * smooth(clamp((hour - 4.7) / 0.9));
-	return { x: w * (narrow ? 0.9 : 0.535 - 0.006 * hour), y: mix(ridge + h * 0.045, h * (narrow ? (riverLit(hour) ? 0.38 : 0.56) : 0.2), rise) };
+	return { x: w * (narrow ? 0.88 : 0.93), y: mix(ridge + h * 0.045, h * (narrow ? (riverLit(hour) ? 0.38 : 0.56) : 0.27), rise) };
 }
 /** The path of light under the sun or the moon: short strokes that come and go, wider towards this bank. */
 function riverGlitter(g, w, base, unit, hour, ms) {

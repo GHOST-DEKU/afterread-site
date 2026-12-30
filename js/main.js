@@ -1,5 +1,5 @@
 // Starts the page and paints it: the background only when it changes, the boat and the letters while something moves.
-const groundCanvas = $('ground'), groundPen = groundCanvas.getContext('2d'), sceneCanvas = $('scene'), scenePen = sceneCanvas.getContext('2d');
+const skyCanvas = $('sky'), skyPen = skyCanvas.getContext('2d'), groundCanvas = $('ground'), groundPen = groundCanvas.getContext('2d'), sceneCanvas = $('scene'), scenePen = sceneCanvas.getContext('2d');
 let asked = 0, painted = '';
 const draw = () => { asked ||= requestAnimationFrame(paint); };
 
@@ -15,7 +15,7 @@ function paintGround() {
 	const at = scrollY / high, whole = (document.documentElement.scrollHeight - innerHeight) / high, key = [at, wide, high, sheetsReady].join();
 	if (key === painted) return;
 	painted = key;
-	river(sized(groundCanvas, groundPen, 1.5), wide, innerHeight, at, whole);
+	riverPaint(sized(skyCanvas, skyPen, 1), sized(groundCanvas, groundPen, 1.5), wide, innerHeight, at, whole);
 }
 
 /** Says whether something on the water keeps moving. */
@@ -28,7 +28,7 @@ function paintScene(now) {
 }
 
 /** The letters of a line that is leaving. Says whether any are on their way. */
-function paintLeaving(passage, part, time) {
+function paintLeaving(passage, time) {
 	const top = passage.stage.getBoundingClientRect().top, gone = clamp((-passage.section.getBoundingClientRect().top - high * STILL) / (high * LEAVING));
 	if (!gone && !passage.gone) return false;
 	passage.gone = gone;
@@ -38,7 +38,7 @@ function paintLeaving(passage, part, time) {
 	for (const letter of passage.letters) {
 		if (letter.word.classList.contains('kept')) continue;
 		const t = clamp(gone * 1.9 - order(letter, top) * 0.9);
-		if (t < 1) drawLetter(letter, top, t, time, inkOf(part));
+		if (t < 1) drawLetter(letter, top, t, time);
 	}
 	return true;
 }
@@ -51,7 +51,7 @@ function paint(now) {
 	paintGround();
 	let moving = paintScene(now);
 	placeName(passages[0].stage.getBoundingClientRect().top);
-	passages.forEach((passage, part) => { if (paintLeaving(passage, part, now / 1000)) moving = true; });
+	for (const passage of passages) if (paintLeaving(passage, now / 1000)) moving = true;
 	document.body.classList.toggle('settled', $('end').getBoundingClientRect().top < innerHeight * 0.45);
 	if (moving) draw();
 }

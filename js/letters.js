@@ -1,7 +1,7 @@
 // The letters that let go: they drift, then stream into the highlighted name.
 const STILL = 0.22, LEAVING = 0.95; // in screens of scrolling: how long a line stands still, and how long it takes to leave
-const FACE = '"Inknut Antiqua"', DARK = '#1b2444', LIGHT = '#fff3dc', AMBER = '#f7c65b';
-const inkOf = (part) => (part === 4 ? LIGHT : DARK); // the fifth line stands in the dusk
+const FACE = '"Inknut Antiqua"', AMBER = '#f7c65b';
+
 
 /* ---------- The loose letters ---------- */
 const canvas = $('loose'), pen = canvas.getContext('2d');
@@ -34,6 +34,7 @@ function measure() {
 	sharp = Math.min(devicePixelRatio || 1, 2);
 	canvas.width = wide * sharp; canvas.height = high * sharp; canvas.style.height = high + 'px';
 	pictures.clear();
+	document.documentElement.style.setProperty('--ridge', riverHorizon(wide, innerHeight) + 'px');
 	let seed = 0;
 	for (const passage of passages) {
 		passage.section.style.height = high * (1 + STILL + LEAVING + 0.07) + 'px';
@@ -48,7 +49,7 @@ function measure() {
 			const spacing = box.width - font.width; // letter-spacing sits after the letter
 			const baseline = box.top + (box.height - font.fontBoundingBoxAscent - font.fontBoundingBoxDescent) / 2 + font.fontBoundingBoxAscent;
 			seed += 1;
-			return { char, word, size, i, of: all.length, x: box.left - stage.left + (box.width - spacing) / 2, y: baseline - stage.top - size * 0.25,
+			return { char, word, size, ink: getComputedStyle(word.parentElement).color, i, of: all.length, x: box.left - stage.left + (box.width - spacing) / 2, y: baseline - stage.top - size * 0.25,
 				line: Math.round((box.top - stage.top) / size), a: chance(seed), b: chance(seed + 0.37), c: chance(seed + 0.71) };
 		}));
 	}
@@ -62,7 +63,7 @@ function measure() {
 
 // Every letter's dots are worked out while the page is idle, so nothing stutters when the first words let go.
 function prepare() {
-	const left = passages.flatMap(({ letters }, part) => letters.map(({ char, size }) => [char, size, inkOf(part)]));
+	const left = passages.flatMap(({ letters }) => letters.map(({ char, size, ink }) => [char, size, ink]));
 	const some = (deadline) => {
 		while (left.length && deadline.timeRemaining() > 4) pictureOf(...left.shift());
 		if (left.length) idle(some);
@@ -73,8 +74,10 @@ function prepare() {
 // The name waits until the others have left, then glides to its place.
 let name = null;
 function placeName(top) {
+	// `rise`: the hills grow as the camera comes closer, and the name stays on top of them.
 	const travel = clamp((scrollY / high - STILL - LEAVING * 0.88) / 0.46), way = calm.matches ? Number(travel > 0) : smooth(travel);
-	const x = mix(name.x, name.toX, way), y = mix(name.y + top, name.toY, way), scale = mix(1, name.scale, way);
+	document.body.classList.toggle('travelling', way > 0);
+	const x = mix(name.x, name.toX, way), rise = riverTall(wide, innerHeight) * (riverNear(scrollY / high) - 1) * 0.62, y = mix(name.y + top - rise, name.toY, way), scale = mix(1, name.scale, way);
 	$('name').style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
 	name.now = { x, y, width: name.width * scale, height: name.height * scale };
 }
@@ -123,8 +126,8 @@ function streamIn(letter, from, t, size, ink) {
 
 // The words ripple loose first, then stream into the name.
 const order = (letter, top) => clamp(rippleOrder(letter) * 0.25 + farFromName(letter, top) * 0.65 + letter.a * 0.1);
-function drawLetter(letter, top, t, time, ink) {
-	const { size } = letter, loose = smooth(clamp(t / 0.42)), at = adrift(letter, letter.x, letter.y + top, loose, time, size), stream = clamp((t - 0.36) / 0.64);
+function drawLetter(letter, top, t, time) {
+	const { size, ink } = letter, loose = smooth(clamp(t / 0.42)), at = adrift(letter, letter.x, letter.y + top, loose, time, size), stream = clamp((t - 0.36) / 0.64);
 	if (stream) streamIn(letter, at, stream, size, ink);
 	else stamp(pictureOf(letter.char, size, ink), at.x, at.y, at.turn, at.scale);
 }
